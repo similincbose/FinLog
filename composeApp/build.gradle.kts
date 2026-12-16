@@ -82,6 +82,11 @@ kotlin {
             // On-device text recognition for receipt scanning - standalone model,
             // no Firebase project required
             implementation("com.google.mlkit:text-recognition:16.0.1")
+            // Reads which way up a receipt photo was taken
+            implementation("androidx.exifinterface:exifinterface:1.4.1")
+            // Crops and flattens receipts while they're photographed. The scanner UI
+            // lives in Google Play services, which fetches it on first use
+            implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")
         }
 
         iosMain.dependencies {

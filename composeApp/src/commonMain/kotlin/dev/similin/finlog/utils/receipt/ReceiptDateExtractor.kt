@@ -10,11 +10,13 @@ import kotlinx.datetime.LocalDate
  */
 object ReceiptDateExtractor {
 
-    private val numericPattern = Regex("""\b(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{2,4})\b""")
-    private val isoPattern = Regex("""\b(\d{4})-(\d{1,2})-(\d{1,2})\b""")
+    private val numericPattern = Regex("""\b(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4}|\d{2})\b""")
+    private val isoPattern = Regex("""\b(\d{4})[/.\-](\d{1,2})[/.\-](\d{1,2})\b""")
+    /** "16 Dec 2026", "16-Dec-26", "16th Dec'26" and "Dec 16, 2026". */
     private val monthNamePattern = Regex(
-        """\b(\d{1,2})\s+([A-Za-z]{3,9})[,]?\s+(\d{2,4})\b|\b([A-Za-z]{3,9})\s+(\d{1,2})[,]?\s+(\d{2,4})\b"""
+        """\b(\d{1,2})(?:st|nd|rd|th)?[\s\-/.]*([A-Za-z]{3,9})[\s\-/.,']+(\d{4}|\d{2})\b|\b([A-Za-z]{3,9})[\s.\-]+(\d{1,2})(?:st|nd|rd|th)?[\s,\-]+(\d{4}|\d{2})\b"""
     )
+    private val spacedSeparator = Regex("""(?<=\d)\s?([/\-])\s?(?=\d)""")
 
     private val monthByName = mapOf(
         "jan" to 1, "january" to 1,
@@ -38,7 +40,10 @@ object ReceiptDateExtractor {
         return null
     }
 
-    private fun findIn(line: String): LocalDate? {
+    private fun findIn(rawLine: String): LocalDate? {
+        // OCR often splits "16/12/2026" into "16 / 12 / 2026"
+        val line = rawLine.replace(spacedSeparator, "$1")
+
         isoPattern.find(line)?.let { match ->
             val (year, month, day) = match.destructured
             toLocalDateOrNull(year.toInt(), month.toInt(), day.toInt())?.let { return it }

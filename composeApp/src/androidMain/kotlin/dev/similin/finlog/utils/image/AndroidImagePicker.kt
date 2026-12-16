@@ -7,7 +7,18 @@ import java.io.File
 import java.io.FileOutputStream
 import kotlin.coroutines.resume
 
+/** How an attempt to use the document scanner ended. */
+sealed interface DocumentScan {
+    data class Scanned(val uri: Uri) : DocumentScan
+    data object Cancelled : DocumentScan
+    /** No Play services, too little memory, or the scanner couldn't be downloaded. */
+    data object Unavailable : DocumentScan
+}
+
 class AndroidImagePicker(private val context: Context) : ImagePicker {
+
+    /** Set by MainActivity: launches the document scanner, which crops and flattens the receipt. */
+    var documentScannerLauncher: ((onResult: (DocumentScan) -> Unit) -> Unit)? = null
 
     /** Set by MainActivity: launches the camera writing into the given file, reports whether a photo was saved. */
     var cameraLauncher: ((destinationPath: String, onResult: (Boolean) -> Unit) -> Unit)? = null
@@ -15,7 +26,22 @@ class AndroidImagePicker(private val context: Context) : ImagePicker {
     /** Set by MainActivity: launches the system photo picker, reports the chosen image (or null if cancelled). */
     var galleryLauncher: ((onResult: (Uri?) -> Unit) -> Unit)? = null
 
-    override suspend fun captureFromCamera(): String? {
+    /** Prefers the document scanner, falling back to the plain camera on devices that can't run it. */
+    override suspend fun captureFromCamera(): String? =
+        when (val scan = scanDocument()) {
+            is DocumentScan.Scanned -> copyToReceiptFile(scan.uri)
+            DocumentScan.Cancelled -> null
+            DocumentScan.Unavailable -> takePhoto()
+        }
+
+    private suspend fun scanDocument(): DocumentScan {
+        val launcher = documentScannerLauncher ?: return DocumentScan.Unavailable
+        return suspendCancellableCoroutine { continuation ->
+            launcher { continuation.resume(it) }
+        }
+    }
+
+    private suspend fun takePhoto(): String? {
         val launcher = cameraLauncher ?: return null
         val file = newReceiptFile()
         return suspendCancellableCoroutine { continuation ->
