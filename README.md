@@ -50,4 +50,15 @@ adb shell setprop debug.firebase.analytics.app dev.similin.finlog
 ./gradlew :composeApp:assembleDebug
 ```
 
+For a signed release APK, run `scripts/create-release-key.sh` once. It makes the key and puts its path and password in `local.properties`, where an existing key (alias `finlog`) can be named instead. Keep a copy of the key and password somewhere safe: without them, installed apps can't be updated.
+
+```properties
+RELEASE_STORE_FILE=/path/to/finlog-release.jks
+RELEASE_STORE_PASSWORD=...
+```
+
+```bash
+./gradlew :composeApp:assembleRelease
+```
+
 For iOS, open `iosApp/iosApp.xcodeproj` in Xcode and run on a simulator or device.
