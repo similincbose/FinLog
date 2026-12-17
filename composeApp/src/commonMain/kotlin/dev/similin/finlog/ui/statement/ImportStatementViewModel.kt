@@ -1,5 +1,12 @@
 package dev.similin.finlog.ui.statement
 
+import dev.similin.finlog.analytics.Analytics
+import dev.similin.finlog.analytics.Events
+import dev.similin.finlog.analytics.NoAnalytics
+import dev.similin.finlog.analytics.Params
+import dev.similin.finlog.analytics.Results
+import dev.similin.finlog.analytics.Sources
+import dev.similin.finlog.analytics.log
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -33,7 +40,8 @@ class ImportStatementViewModel(
     private val paymentMethodRepository: PaymentMethodRepository,
     private val peopleRepository: PeopleRepository,
     private val prefs: AppPreference,
-    private val dispatcher: CoroutineDispatcher = Dispatchers.Default
+    private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val analytics: Analytics = NoAnalytics
 ) : ViewModel() {
 
     /** What to do with a row: leave it out, add it, or treat it as an expense already logged. */
@@ -65,6 +73,7 @@ class ImportStatementViewModel(
     fun onPicked(file: PickedStatement?) {
         picked = file
         if (file == null) {
+            analytics.log(Events.STATEMENT_READ, Params.RESULT to Results.UNREADABLE)
             uiState.value = ImportUiState(error = "That file couldn't be opened.")
         } else {
             read(file, password = null)
@@ -88,16 +97,21 @@ class ImportStatementViewModel(
                 val statement = withContext(dispatcher) { reader.read(file.bytes, password, prefs.currencyCode) }
                 review(file.name, statement)
             } catch (locked: StatementPasswordException) {
+                analytics.log(Events.STATEMENT_READ, Params.RESULT to if (locked.wasWrong) Results.WRONG_PASSWORD else Results.LOCKED)
                 ImportUiState(
                     fileName = file.name,
                     asksPassword = true,
                     passwordError = if (locked.wasWrong) "That password didn't open the file" else null
                 )
             } catch (unreadable: StatementException) {
+                analytics.log(Events.STATEMENT_READ, Params.RESULT to Results.UNREADABLE)
+                analytics.recordError(Sources.STATEMENT, unreadable)
                 ImportUiState(error = unreadable.message)
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Throwable) {
+            } catch (broken: Throwable) {
+                analytics.log(Events.STATEMENT_READ, Params.RESULT to Results.FAILED)
+                analytics.recordError(Sources.STATEMENT, broken)
                 // An odd file can break the PDF library in ways of its own
                 ImportUiState(error = "Something in this file couldn't be read. Nothing was added.")
             }
@@ -117,6 +131,13 @@ class ImportStatementViewModel(
             links = expenseRepository.getStatementLinks()
         ).let { matcher -> withContext(dispatcher) { matcher.match(statement) } }
         val isChecked = statement.check is StatementCheck.Passed
+        analytics.log(
+            Events.STATEMENT_READ,
+            Params.RESULT to Results.DONE, Params.TYPE to if (statement.isCard) "card" else "bank",
+            Params.IS_CHECKED to isChecked, Params.COUNT to entries.size,
+            Params.MISSING to entries.count { it.status == RowStatus.Missing },
+            Params.UNCERTAIN to entries.count { it.status is RowStatus.Unsure }
+        )
         return ImportUiState(
             fileName = fileName,
             statement = statement,
@@ -171,6 +192,10 @@ class ImportStatementViewModel(
             }.toMap()
             uiState.value = try {
                 expenseRepository.importStatement(new, matched)
+                analytics.log(
+                    Events.STATEMENT_IMPORTED,
+                    Params.RESULT to Results.DONE, Params.COUNT to new.size, Params.MATCHED to matched.size
+                )
                 val added = when (new.size) {
                     0 -> "No expenses added"
                     1 -> "1 expense added"
@@ -179,7 +204,9 @@ class ImportStatementViewModel(
                 ImportUiState(result = "$added. ${matched.size} matched to ones you already had.")
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Throwable) {
+            } catch (error: Throwable) {
+                analytics.log(Events.STATEMENT_IMPORTED, Params.RESULT to Results.FAILED)
+                analytics.recordError(Sources.STATEMENT_SAVE, error)
                 state.copy(isWorking = false, error = "Saving failed, so nothing was added. Try again.")
             }
         }

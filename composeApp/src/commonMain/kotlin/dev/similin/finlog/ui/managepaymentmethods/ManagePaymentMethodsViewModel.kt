@@ -1,5 +1,11 @@
 package dev.similin.finlog.ui.managepaymentmethods
 
+import dev.similin.finlog.analytics.Actions
+import dev.similin.finlog.analytics.Analytics
+import dev.similin.finlog.analytics.Events
+import dev.similin.finlog.analytics.NoAnalytics
+import dev.similin.finlog.analytics.Params
+import dev.similin.finlog.analytics.log
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -13,7 +19,8 @@ import dev.similin.finlog.data.repo.PaymentMethodRepository
  * form needs.
  */
 class ManagePaymentMethodsViewModel(
-    private val paymentMethodRepository: PaymentMethodRepository
+    private val paymentMethodRepository: PaymentMethodRepository,
+    private val analytics: Analytics = NoAnalytics
 ) : ViewModel() {
 
     data class ManagePaymentMethodsUiState(
@@ -80,6 +87,7 @@ class ManagePaymentMethodsViewModel(
             } else {
                 paymentMethodRepository.add(name)
             }
+            analytics.log(Events.PAYMENT_METHOD_CHANGED, Params.ACTION to if (state.editorId == null) Actions.ADDED else Actions.EDITED)
             uiState.value = uiState.value.copy(isEditorOpen = false)
             load()
         }
@@ -88,6 +96,7 @@ class ManagePaymentMethodsViewModel(
     fun delete(id: Long) {
         viewModelScope.launch {
             paymentMethodRepository.delete(id)
+            analytics.log(Events.PAYMENT_METHOD_CHANGED, Params.ACTION to Actions.REMOVED)
             load()
         }
     }

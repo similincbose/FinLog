@@ -1,5 +1,11 @@
 package dev.similin.finlog.ui.expensedetail
 
+import dev.similin.finlog.analytics.Analytics
+import dev.similin.finlog.analytics.Events
+import dev.similin.finlog.analytics.NoAnalytics
+import dev.similin.finlog.analytics.Params
+import dev.similin.finlog.analytics.Sources
+import dev.similin.finlog.analytics.log
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -17,7 +23,8 @@ import kotlin.time.Clock
 class ExpenseDetailViewModel(
     private val expenseId: Long,
     private val expenseRepository: ExpenseRepository,
-    private val peopleRepository: PeopleRepository
+    private val peopleRepository: PeopleRepository,
+    private val analytics: Analytics = NoAnalytics
 ) : ViewModel() {
 
     data class ExpenseDetailUiState(
@@ -64,6 +71,7 @@ class ExpenseDetailViewModel(
         viewModelScope.launch {
             val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
             peopleRepository.settle(debt.person.id, debt.remaining, today, expenseId)
+            analytics.log(Events.SPLIT_SETTLED, Params.SOURCE to Sources.BILL)
             refresh()
         }
     }
@@ -71,6 +79,7 @@ class ExpenseDetailViewModel(
     fun undoSettle(debt: BillDebt) {
         viewModelScope.launch {
             debt.settlements.forEach { peopleRepository.deleteSettlement(it.id) }
+            analytics.log(Events.SETTLEMENT_UNDONE, Params.SOURCE to Sources.BILL)
             refresh()
         }
     }
@@ -78,6 +87,7 @@ class ExpenseDetailViewModel(
     fun delete() {
         viewModelScope.launch {
             expenseRepository.delete(expenseId)
+            analytics.log(Events.EXPENSE_DELETED)
             uiState.value = uiState.value.copy(isDeleted = true)
         }
     }

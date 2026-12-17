@@ -20,7 +20,7 @@ import org.koin.dsl.module
 val viewModelModule = module {
     viewModelOf(::HomeViewModel)
     viewModelOf(::TransactionsViewModel)
-    viewModel { InsightsViewModel(get(), get(), get()) }
+    viewModel { InsightsViewModel(get(), get(), get(), analytics = get()) }
     viewModelOf(::SettingsViewModel)
     viewModelOf(::ScanReceiptViewModel)
     viewModelOf(::ReceiptReviewViewModel)
@@ -30,8 +30,8 @@ val viewModelModule = module {
 
     // Take a runtime id (an existing expense to load, or null for a fresh one),
     // so viewModelOf's constructor-reflection can't wire them automatically.
-    viewModel { params -> AddExpenseViewModel(params.getOrNull(), get(), get(), get(), get(), get()) }
-    viewModel { params -> ExpenseDetailViewModel(params.get(), get(), get()) }
-    viewModel { ImportStatementViewModel(get(), get(), get(), get(), get(), get()) }
-    viewModel { params -> CategoryEditorViewModel(params.getOrNull(), get()) }
+    viewModel { params -> AddExpenseViewModel(params.getOrNull(), get(), get(), get(), get(), get(), analytics = get()) }
+    viewModel { params -> ExpenseDetailViewModel(params.get(), get(), get(), analytics = get()) }
+    viewModel { ImportStatementViewModel(get(), get(), get(), get(), get(), get(), analytics = get()) }
+    viewModel { params -> CategoryEditorViewModel(params.getOrNull(), get(), analytics = get()) }
 }

@@ -1,5 +1,11 @@
 package dev.similin.finlog.ui.receiptreview
 
+import dev.similin.finlog.analytics.Analytics
+import dev.similin.finlog.analytics.Events
+import dev.similin.finlog.analytics.NoAnalytics
+import dev.similin.finlog.analytics.Params
+import dev.similin.finlog.analytics.Sources
+import dev.similin.finlog.analytics.log
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -40,7 +46,8 @@ class ReceiptReviewViewModel(
     private val categoryRepository: CategoryRepository,
     private val paymentMethodRepository: PaymentMethodRepository,
     private val peopleRepository: PeopleRepository,
-    private val prefs: AppPreference
+    private val prefs: AppPreference,
+    private val analytics: Analytics = NoAnalytics
 ) : ViewModel() {
 
     data class ReceiptReviewUiState(
@@ -215,6 +222,7 @@ class ReceiptReviewViewModel(
         val amount = Money.fromInput(state.amountText, currency)
 
         if (amount == null || amount.isZero) {
+            analytics.log(Events.EXPENSE_REJECTED, Params.FIELD to "amount", Params.SOURCE to Sources.RECEIPT)
             uiState.value = state.copy(amountError = "Enter a valid amount")
             return
         }
@@ -225,6 +233,7 @@ class ReceiptReviewViewModel(
             SplitResult.NotSplit -> null
             is SplitResult.Valid -> result.input
             is SplitResult.Invalid -> {
+                analytics.log(Events.EXPENSE_REJECTED, Params.FIELD to "split", Params.SOURCE to Sources.RECEIPT)
                 uiState.value = state.copy(splitError = result.message)
                 return
             }
@@ -260,6 +269,11 @@ class ReceiptReviewViewModel(
             )
 
             val id = expenseRepository.add(input)
+            analytics.log(
+                Events.EXPENSE_SAVED,
+                Params.SOURCE to Sources.RECEIPT, Params.IS_NEW to true, Params.IS_SPLIT to (split != null),
+                Params.COUNT to input.lineItems.size
+            )
             uiState.value = uiState.value.copy(isSaving = false, savedExpenseId = id)
         }
     }

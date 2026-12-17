@@ -1,5 +1,11 @@
 package dev.similin.finlog.ui.addexpense
 
+import dev.similin.finlog.analytics.Analytics
+import dev.similin.finlog.analytics.Events
+import dev.similin.finlog.analytics.NoAnalytics
+import dev.similin.finlog.analytics.Params
+import dev.similin.finlog.analytics.Sources
+import dev.similin.finlog.analytics.log
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -34,7 +40,8 @@ class AddExpenseViewModel(
     private val categoryRepository: CategoryRepository,
     private val paymentMethodRepository: PaymentMethodRepository,
     private val peopleRepository: PeopleRepository,
-    private val prefs: AppPreference
+    private val prefs: AppPreference,
+    private val analytics: Analytics = NoAnalytics
 ) : ViewModel() {
 
     data class AddExpenseUiState(
@@ -145,6 +152,7 @@ class AddExpenseViewModel(
         val amount = Money.fromInput(state.amountText, currency)
 
         if (amount == null || amount.isZero) {
+            analytics.log(Events.EXPENSE_REJECTED, Params.FIELD to "amount", Params.SOURCE to Sources.MANUAL)
             uiState.value = state.copy(amountError = "Enter a valid amount")
             return
         }
@@ -155,6 +163,7 @@ class AddExpenseViewModel(
             SplitResult.NotSplit -> null
             is SplitResult.Valid -> result.input
             is SplitResult.Invalid -> {
+                analytics.log(Events.EXPENSE_REJECTED, Params.FIELD to "split", Params.SOURCE to Sources.MANUAL)
                 uiState.value = state.copy(splitError = result.message)
                 return
             }
@@ -188,6 +197,10 @@ class AddExpenseViewModel(
                 expenseRepository.add(input)
             }
 
+            analytics.log(
+                Events.EXPENSE_SAVED,
+                Params.SOURCE to Sources.MANUAL, Params.IS_NEW to (expenseId == null), Params.IS_SPLIT to (split != null)
+            )
             uiState.value = uiState.value.copy(isSaving = false, savedExpenseId = id)
         }
     }

@@ -1,5 +1,11 @@
 package dev.similin.finlog.ui.managecategories
 
+import dev.similin.finlog.analytics.Actions
+import dev.similin.finlog.analytics.Analytics
+import dev.similin.finlog.analytics.Events
+import dev.similin.finlog.analytics.NoAnalytics
+import dev.similin.finlog.analytics.Params
+import dev.similin.finlog.analytics.log
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -8,7 +14,8 @@ import dev.similin.finlog.data.models.Category
 import dev.similin.finlog.data.repo.CategoryRepository
 
 class ManageCategoriesViewModel(
-    private val categoryRepository: CategoryRepository
+    private val categoryRepository: CategoryRepository,
+    private val analytics: Analytics = NoAnalytics
 ) : ViewModel() {
 
     data class ManageCategoriesUiState(
@@ -34,6 +41,7 @@ class ManageCategoriesViewModel(
     fun delete(id: Long) {
         viewModelScope.launch {
             categoryRepository.delete(id)
+            analytics.log(Events.CATEGORY_CHANGED, Params.ACTION to Actions.REMOVED)
             load()
         }
     }

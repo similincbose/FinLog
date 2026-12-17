@@ -1,5 +1,7 @@
 package dev.similin.finlog.di
 
+import dev.similin.finlog.analytics.Analytics
+import dev.similin.finlog.analytics.FirebaseAnalyticsClient
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import com.russhwolf.settings.Settings
@@ -26,6 +28,8 @@ actual val platformModule: Module = module {
             androidContext().getSharedPreferences("finlog_prefs", android.content.Context.MODE_PRIVATE)
         )
     }
+
+    single<Analytics> { FirebaseAnalyticsClient(androidContext()) }
 
     single<SqlDriver> {
         AndroidSqliteDriver(FinlogDatabase.Schema, androidContext(), "finlog.db")

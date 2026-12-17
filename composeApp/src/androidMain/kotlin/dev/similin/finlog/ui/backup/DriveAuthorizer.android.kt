@@ -37,7 +37,7 @@ actual fun rememberDriveAuthorizer(): DriveAuthorizer {
                     ?: DriveAccess.Unavailable("Google didn't grant access to Drive.")
             } catch (error: ApiException) {
                 if (error.statusCode == CommonStatusCodes.CANCELED && !error.isUnregisteredApp) DriveAccess.Cancelled
-                else DriveAccess.Unavailable(explain(error))
+                else DriveAccess.Unavailable(explain(error), error.statusCode, error)
             }
         }
         waiting.complete(access)
@@ -54,7 +54,7 @@ actual fun rememberDriveAuthorizer(): DriveAuthorizer {
                 val result = try {
                     requestAccess(request)
                 } catch (error: ApiException) {
-                    return DriveAccess.Unavailable(explain(error))
+                    return DriveAccess.Unavailable(explain(error), error.statusCode, error)
                 }
                 val consent = result.pendingIntent
                 if (result.hasResolution() && consent != null) {

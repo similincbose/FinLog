@@ -187,9 +187,34 @@ private fun SettingsList(
                     )
                     Text(text = "Privacy", style = MaterialTheme.typography.labelLarge)
                 }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(
+                            value = state.shareUsageData,
+                            role = Role.Switch,
+                            onValueChange = viewModel::setShareUsageData
+                        )
+                        .padding(vertical = Spacing.xs),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = "Share usage data", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            text = "Helps improve FinLog with how you use it, and reports crashes and errors",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(checked = state.shareUsageData, onCheckedChange = null)
+                }
                 Text(
-                    text = "Your financial data is stored on this device. There is no FinLog account or server." +
-                        if (drive.isSupported) " If you back up to Google Drive, the backup goes to your own Drive." else "",
+                    text = "Your expenses are stored on this device. There is no FinLog account or server." +
+                        (if (drive.isSupported) " If you back up to Google Drive, the backup goes to your own Drive." else "") +
+                        " Usage data, when on, goes to Google Firebase with an ID for this installation, not your name: " +
+                        "the screens you open, what you do in them, your theme and currency, and roughly how many expenses " +
+                        "you have. It never includes amounts, merchants, notes, people, receipts or statements.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

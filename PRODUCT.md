@@ -13,7 +13,7 @@ Household or couple sharing one spending log. They open the app to record an exp
 FinLog is a personal finance tracker for logging expenses manually or by scanning a receipt, then seeing spending by category, payment method, and month. Success means an expense takes seconds to log and the totals are trustworthy at a glance.
 
 ## Positioning
-Local-first: all data lives on the device in SQLDelight, with no FinLog account or backend. The only network use is an optional backup to the user's own Google Drive (Android). Receipt scanning runs on-device (ML Kit on Android, Vision on iOS).
+Local-first: all data lives on the device in SQLDelight, with no FinLog account or backend. The network is used only for an optional backup to the user's own Google Drive (Android), and for usage data and crash reports through Firebase, which Settings can turn off and which never include amounts, merchants, notes, people, receipts or statements. Receipt scanning runs on-device (ML Kit on Android, Vision on iOS).
 
 ## Operating Context
 - Logging happens in the moment, often one-handed, from a phone.
@@ -40,7 +40,7 @@ No marketing copy, customer evidence, or brand assets exist in the repository. D
 ## Product Principles
 - Logging an expense must be faster than remembering it.
 - Totals must be readable at a glance by either household member.
-- Everything stays on the device unless the user backs it up to their own Drive.
+- Expenses stay on the device unless the user backs them up to their own Drive.
 
 ## Accessibility & Inclusion
 Not established yet; open decision. Default to standard platform accessibility (text scaling, contrast, touch target size) until the user says otherwise.
