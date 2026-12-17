@@ -1,6 +1,7 @@
 package dev.similin.finlog.utils.date
 
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
@@ -18,6 +19,16 @@ fun LocalDate.asRelativeLabel(today: LocalDate = Clock.System.todayIn(TimeZone.c
 fun LocalDate.asDayMonthYear(): String = "$day ${month.shortName()} $year"
 
 fun LocalDate.asMonthYear(): String = "${month.shortName()} $year"
+
+/** "7:05 pm" */
+fun LocalTime.asTimeOfDay(): String {
+    val hour12 = if (hour % 12 == 0) 12 else hour % 12
+    return "$hour12:${minute.toString().padStart(2, '0')} ${if (hour < 12) "am" else "pm"}"
+}
+
+fun LocalDate.asDayMonth(): String = "$day ${month.shortName()}"
+
+fun LocalDate.asShortMonth(): String = month.shortName()
 
 private fun Month.shortName(): String = when (this) {
     Month.JANUARY -> "Jan"

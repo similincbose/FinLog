@@ -1,0 +1,72 @@
+-- Whole-table reads and writes for backup and restore. Restore replaces
+-- everything, so ids are kept and the rows link up exactly as they were.
+
+expenses:
+SELECT * FROM expense ORDER BY id;
+
+expenseCount:
+SELECT COUNT(*) FROM expense;
+
+-- Items of deleted expenses can linger, since SQLite's cascade is off by default on Android.
+lineItems:
+SELECT * FROM line_item WHERE expense_id IN (SELECT id FROM expense) ORDER BY id;
+
+people:
+SELECT * FROM person ORDER BY id;
+
+expenseSplits:
+SELECT * FROM expense_split ORDER BY id;
+
+settlements:
+SELECT * FROM settlement ORDER BY id;
+
+deleteSettlements:
+DELETE FROM settlement;
+
+deleteExpenseSplits:
+DELETE FROM expense_split;
+
+deletePeople:
+DELETE FROM person;
+
+deleteLineItems:
+DELETE FROM line_item;
+
+deleteExpenses:
+DELETE FROM expense;
+
+deleteCategories:
+DELETE FROM category;
+
+deletePaymentMethods:
+DELETE FROM payment_method;
+
+insertCategory:
+INSERT INTO category (id, name, icon_key, color_hex, sort_order, is_default)
+VALUES (?, ?, ?, ?, ?, ?);
+
+insertPaymentMethod:
+INSERT INTO payment_method (id, name, sort_order, is_default)
+VALUES (?, ?, ?, ?);
+
+insertExpense:
+INSERT INTO expense (
+    id, amount_minor_units, currency_code, category_id, payment_method_id, merchant,
+    notes, expense_date, receipt_image_path, subtotal_minor_units, tax_minor_units,
+    discount_minor_units, receipt_number, needs_review, created_at, updated_at,
+    paid_by_person_id, my_share_minor_units
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+insertPerson:
+INSERT INTO person (id, name) VALUES (?, ?);
+
+insertExpenseSplit:
+INSERT INTO expense_split (id, expense_id, person_id, share_minor_units) VALUES (?, ?, ?, ?);
+
+insertSettlement:
+INSERT INTO settlement (id, person_id, received_minor_units, currency_code, settled_on, expense_id)
+VALUES (?, ?, ?, ?, ?, ?);
+
+insertLineItem:
+INSERT INTO line_item (id, expense_id, name, quantity, unit_price_minor_units, total_minor_units)
+VALUES (?, ?, ?, ?, ?, ?);

@@ -12,6 +12,7 @@ fun initKoin(appDeclaration: KoinAppDeclaration = {}): KoinApplication = startKo
     appDeclaration()
     modules(
         platformModule,
+        networkModule,
         dataModule,
         viewModelModule
     )

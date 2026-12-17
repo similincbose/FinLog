@@ -13,7 +13,7 @@ Household or couple sharing one spending log. They open the app to record an exp
 FinLog is a personal finance tracker for logging expenses manually or by scanning a receipt, then seeing spending by category, payment method, and month. Success means an expense takes seconds to log and the totals are trustworthy at a glance.
 
 ## Positioning
-Fully offline and local-first: all data lives on the device in SQLDelight, with no accounts, backend, or network access. Receipt scanning runs on-device (ML Kit on Android, Vision on iOS).
+Local-first: all data lives on the device in SQLDelight, with no FinLog account or backend. The only network use is an optional backup to the user's own Google Drive (Android). Receipt scanning runs on-device (ML Kit on Android, Vision on iOS).
 
 ## Operating Context
 - Logging happens in the moment, often one-handed, from a phone.
@@ -23,10 +23,12 @@ Fully offline and local-first: all data lives on the device in SQLDelight, with 
 ## Capabilities and Constraints
 - Manual expense entry and receipt scanning with line items.
 - Custom categories (name, icon, color) and payment methods.
+- Splitting expenses with other people, balances and settling up. Totals count only the user's own share.
 - Monthly totals and insights.
+- Importing bank and credit card statements (PDF or CSV, Android), read on the device and never sent anywhere. Nothing is added without the user's review, and nothing is pre-selected when the statement doesn't add up.
 - CSV export of all expenses.
 - Built with Kotlin Multiplatform and Compose Multiplatform; shared UI in `composeApp/src/commonMain`.
-- Offline-only (stated in README; not separately confirmed by the user).
+- Works fully offline; Google Drive backup and restore is optional (Android).
 
 ## Brand Commitments
 - Name: FinLog (package `dev.similin.finlog`).
@@ -38,7 +40,7 @@ No marketing copy, customer evidence, or brand assets exist in the repository. D
 ## Product Principles
 - Logging an expense must be faster than remembering it.
 - Totals must be readable at a glance by either household member.
-- Everything stays on the device.
+- Everything stays on the device unless the user backs it up to their own Drive.
 
 ## Accessibility & Inclusion
 Not established yet; open decision. Default to standard platform accessibility (text scaling, contrast, touch target size) until the user says otherwise.

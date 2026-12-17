@@ -15,20 +15,31 @@ import dev.similin.finlog.data.models.Money
 import dev.similin.finlog.data.models.ParsedReceipt
 import dev.similin.finlog.data.models.PaymentMethod
 import dev.similin.finlog.data.models.ReceiptField
+import dev.similin.finlog.data.models.SplitDraft
+import dev.similin.finlog.data.models.SplitResult
+import dev.similin.finlog.data.models.formatQuantity
 import dev.similin.finlog.data.repo.CategoryRepository
 import dev.similin.finlog.data.repo.ExpenseRepository
 import dev.similin.finlog.data.repo.PaymentMethodRepository
+import dev.similin.finlog.data.repo.PeopleRepository
 import dev.similin.finlog.utils.money.MoneyFormatter
 import dev.similin.finlog.utils.receipt.PendingReceiptHolder
+import kotlin.math.abs
 import kotlin.time.Clock
 
-data class EditableLineItem(val name: String, val totalText: String)
+data class EditableLineItem(
+    val name: String,
+    val quantityText: String,
+    val totalText: String,
+    val unitPrice: Money? = null
+)
 
 class ReceiptReviewViewModel(
     private val pendingReceiptHolder: PendingReceiptHolder,
     private val expenseRepository: ExpenseRepository,
     private val categoryRepository: CategoryRepository,
     private val paymentMethodRepository: PaymentMethodRepository,
+    private val peopleRepository: PeopleRepository,
     private val prefs: AppPreference
 ) : ViewModel() {
 
@@ -52,6 +63,8 @@ class ReceiptReviewViewModel(
         val lineItems: List<EditableLineItem> = emptyList(),
         val uncertainFields: Set<ReceiptField> = emptySet(),
         val amountError: String? = null,
+        val split: SplitDraft = SplitDraft(),
+        val splitError: String? = null,
         val isSaving: Boolean = false,
         val savedExpenseId: Long? = null
     )
@@ -91,9 +104,15 @@ class ReceiptReviewViewModel(
                 discountText = parsed.discount?.let { MoneyFormatter.formatForInput(it) }.orEmpty(),
                 receiptNumberText = parsed.receiptNumber.orEmpty(),
                 lineItems = parsed.lineItems.map { item ->
-                    EditableLineItem(name = item.name, totalText = item.total?.let { MoneyFormatter.formatForInput(it) }.orEmpty())
+                    EditableLineItem(
+                        name = item.name,
+                        quantityText = item.quantity?.let(::formatQuantity).orEmpty(),
+                        totalText = item.total?.let { MoneyFormatter.formatForInput(it) }.orEmpty(),
+                        unitPrice = item.unitPrice
+                    )
                 },
-                uncertainFields = parsed.uncertainFields
+                uncertainFields = parsed.uncertainFields,
+                split = SplitDraft(peopleRepository.getAll())
             )
         }
     }
@@ -161,6 +180,12 @@ class ReceiptReviewViewModel(
         uiState.value = uiState.value.copy(lineItems = items)
     }
 
+    fun onLineItemQuantityChange(index: Int, value: String) {
+        val items = uiState.value.lineItems.toMutableList()
+        items[index] = items[index].copy(quantityText = value.filter { it.isDigit() || it == '.' })
+        uiState.value = uiState.value.copy(lineItems = items)
+    }
+
     fun onLineItemTotalChange(index: Int, value: String) {
         val items = uiState.value.lineItems.toMutableList()
         items[index] = items[index].copy(totalText = value)
@@ -171,6 +196,17 @@ class ReceiptReviewViewModel(
         val items = uiState.value.lineItems.toMutableList()
         items.removeAt(index)
         uiState.value = uiState.value.copy(lineItems = items)
+    }
+
+    fun onSplitChange(draft: SplitDraft) {
+        uiState.value = uiState.value.copy(split = draft, splitError = null)
+    }
+
+    /** Returns why the name can't be used, or null once the person is added and sharing this expense. */
+    fun addPerson(name: String): String? {
+        peopleRepository.addIfNew(name)?.let { return it }
+        onSplitChange(uiState.value.split.withPersonNamed(name, peopleRepository.getAll()))
+        return null
     }
 
     fun save() {
@@ -185,6 +221,14 @@ class ReceiptReviewViewModel(
         val categoryId = state.selectedCategoryId ?: state.categories.firstOrNull()?.id
         val paymentMethodId = state.selectedPaymentMethodId ?: state.paymentMethods.firstOrNull()?.id
         if (categoryId == null || paymentMethodId == null) return
+        val split = when (val result = state.split.resolve(amount)) {
+            SplitResult.NotSplit -> null
+            is SplitResult.Valid -> result.input
+            is SplitResult.Invalid -> {
+                uiState.value = state.copy(splitError = result.message)
+                return
+            }
+        }
 
         uiState.value = state.copy(isSaving = true)
 
@@ -202,10 +246,16 @@ class ReceiptReviewViewModel(
                 discount = state.discountText.takeIf { it.isNotBlank() }?.let { Money.fromInput(it, currency) },
                 receiptNumber = state.receiptNumberText.takeIf { it.isNotBlank() },
                 needsReview = state.uncertainFields.isNotEmpty(),
+                split = split,
                 lineItems = state.lineItems.mapNotNull { item ->
                     val total = Money.fromInput(item.totalText, currency) ?: return@mapNotNull null
                     if (item.name.isBlank()) return@mapNotNull null
-                    LineItemInput(name = item.name, quantity = null, unitPrice = null, total = total)
+                    val quantity = item.quantityText.toDoubleOrNull()?.takeIf { it > 0 }
+                    // A corrected quantity or total makes the scanned rate wrong
+                    val unitPrice = item.unitPrice?.takeIf {
+                        quantity != null && abs(quantity * it.minorUnits - total.minorUnits) < 2
+                    }
+                    LineItemInput(name = item.name, quantity = quantity, unitPrice = unitPrice, total = total)
                 }
             )
 

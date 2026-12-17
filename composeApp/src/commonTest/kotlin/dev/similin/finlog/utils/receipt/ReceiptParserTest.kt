@@ -81,6 +81,51 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun serialNumbersAreNotQuantities() {
+        for (heading in listOf("Sl  Dish  Qty  Rate  Amount", "")) {
+            val receipt = parse(
+                """
+                SALKARA
+                Bill No  : SRA 113416
+                Table No  : 3
+                $heading
+                1  BOTTLE WATER  2  19.05  38.10
+                2  CHICKEN BIRIYANI  3  200.00  600.00
+                HALF
+                3  FISH CURRY MEALS  1  257.00  257.00
+                4  VEG MEALS  1  219.00  219.00
+                TOTAL  1114.10
+                TOTAL AMOUNT PAYABLE  1170.00
+                """
+            )
+            assertEquals(
+                listOf("BOTTLE WATER", "CHICKEN BIRIYANI", "FISH CURRY MEALS", "VEG MEALS"),
+                receipt.lineItems.map { it.name }
+            )
+            assertEquals(listOf<Double?>(2.0, 3.0, 1.0, 1.0), receipt.lineItems.map { it.quantity })
+            assertEquals(inr(117000), receipt.total)
+        }
+    }
+
+    @Test
+    fun otherQuantityLayouts() {
+        fun items(text: String) = parse(text).lineItems.map { it.name to it.quantity }
+
+        assertEquals(listOf("Coffee" to 2.0, "Dosa" to 1.0), items("2 Coffee 160.00\n1 Dosa 120.00"))
+        assertEquals(listOf("Coffee" to 1.0, "Dosa" to 2.0), items("1 x Coffee 80.00\n2 x Dosa 240.00"))
+        assertEquals(listOf("Coffee" to 3.0, "Dosa" to 2.0), items("1. Coffee 3 240.00\n2. Dosa 2 240.00"))
+        assertEquals(listOf("7 UP" to null, "Dosa" to null), items("7 UP 40.00\nDosa 120.00"))
+        assertEquals(listOf("Coffee" to 2.0), items("Sr No  Item  Qty  Amount\n1  Coffee  2  160.00"))
+    }
+
+    @Test
+    fun plainTotalIsOnlyTheSubtotalWhenItAddsUp() {
+        assertEquals(inr(40000), parse("Cafe\nTotal 400.00\nCGST 10.00\nSGST 10.00\nNet Payable 420.00").subtotal)
+        assertNull(parse("Cafe\nTotal 250.00\nCGST 10.00\nNet Payable 420.00").subtotal)
+        assertNull(parse("Cafe\nDosa 420.00\nTotal 420.00").subtotal)
+    }
+
+    @Test
     fun totalIsNotConfusedWithOtherTotals() {
         val receipt = parse(
             """

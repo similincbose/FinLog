@@ -1,0 +1,24 @@
+-- People expenses are split with. "You" is never a row: a null person id means the phone's owner.
+CREATE TABLE person (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL
+);
+
+selectAll:
+SELECT * FROM person ORDER BY name COLLATE NOCASE ASC;
+
+insert:
+INSERT INTO person (name) VALUES (?);
+
+rename:
+UPDATE person SET name = ? WHERE id = ?;
+
+deleteById:
+DELETE FROM person WHERE id = ?;
+
+-- How many expenses and settlements would lose their meaning without this person.
+historyCount:
+SELECT
+    (SELECT COUNT(*) FROM expense_split WHERE expense_split.person_id = :personId) +
+    (SELECT COUNT(*) FROM expense WHERE expense.paid_by_person_id = :personId) +
+    (SELECT COUNT(*) FROM settlement WHERE settlement.person_id = :personId);

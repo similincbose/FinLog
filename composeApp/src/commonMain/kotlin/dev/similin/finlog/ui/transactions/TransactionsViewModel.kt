@@ -40,7 +40,14 @@ class TransactionsViewModel(
         viewModelScope.launch {
             val categories = categoryRepository.getAll()
             val paymentMethods = paymentMethodRepository.getAll()
-            uiState.value = uiState.value.copy(categories = categories, paymentMethods = paymentMethods)
+            val state = uiState.value
+            uiState.value = state.copy(
+                categories = categories,
+                paymentMethods = paymentMethods,
+                // A filter can outlive what it filters by, after a deletion or a restore
+                selectedCategoryId = state.selectedCategoryId?.takeIf { id -> categories.any { it.id == id } },
+                selectedPaymentMethodId = state.selectedPaymentMethodId?.takeIf { id -> paymentMethods.any { it.id == id } }
+            )
             refresh()
         }
     }

@@ -1,0 +1,6 @@
+-- Version 3 to 4: importing bank and card statements.
+CREATE TABLE statement_link (
+    row_key TEXT NOT NULL PRIMARY KEY,
+    expense_id INTEGER NOT NULL REFERENCES expense(id)
+);
+CREATE INDEX statement_link_expense_index ON statement_link(expense_id);

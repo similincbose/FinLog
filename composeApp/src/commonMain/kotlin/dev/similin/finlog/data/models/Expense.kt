@@ -20,8 +20,13 @@ data class Expense(
     val needsReview: Boolean,
     val lineItems: List<LineItem>,
     val createdAt: Instant,
-    val updatedAt: Instant
-)
+    val updatedAt: Instant,
+    /** Null when the whole expense is yours. */
+    val split: ExpenseSplit? = null
+) {
+    /** What this cost you, which is what every total counts: your share when split, else all of it. */
+    val spent: Money get() = split?.myShare ?: amount
+}
 
 data class LineItem(
     val id: Long,
@@ -30,6 +35,10 @@ data class LineItem(
     val unitPrice: Money?,
     val total: Money?
 )
+
+/** "2" or "0.5": a quantity without a pointless ".0". */
+fun formatQuantity(quantity: Double): String =
+    if (quantity % 1.0 == 0.0) quantity.toLong().toString() else quantity.toString()
 
 /**
  * What the Add/Edit Expense and Receipt Review screens hand to the repository.
@@ -49,7 +58,8 @@ data class ExpenseInput(
     val discount: Money? = null,
     val receiptNumber: String? = null,
     val needsReview: Boolean = false,
-    val lineItems: List<LineItemInput> = emptyList()
+    val lineItems: List<LineItemInput> = emptyList(),
+    val split: SplitInput? = null
 )
 
 data class LineItemInput(

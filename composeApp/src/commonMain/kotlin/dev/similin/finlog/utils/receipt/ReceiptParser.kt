@@ -7,6 +7,7 @@ import dev.similin.finlog.data.models.ParsedReceipt
 import dev.similin.finlog.data.models.ReceiptField
 import dev.similin.finlog.data.models.RecognizedText
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * Turns OCR output into a structured, editable guess at what the receipt says.
@@ -37,11 +38,6 @@ object ReceiptParser {
 
     private val discountLabels = words("total discount", "discount", "you saved", "less disc")
 
-    private val receiptNumberPattern = Regex(
-        """\b(?:receipt|invoice|inv|bill|order|ref)\s*(?:number|num|no|#)[\s.:#\-]*([a-z0-9][a-z0-9/\-]*)""",
-        RegexOption.IGNORE_CASE
-    )
-
     private val genericHeading = Regex(
         """\W*(?:(?:retail|tax|gst|cash|sales?|original|duplicate|customer|copy|invoice|receipt|bill|memo|welcome|to|thank|you)\W*)+""",
         RegexOption.IGNORE_CASE
@@ -53,6 +49,10 @@ object ReceiptParser {
     )
     private val columnHeading = word("item|items|qty|quantity|rate|price|mrp|amount|amt|total|description|particulars|hsn")
     private val serialPrefix = Regex("""^\d{1,3}[.)]\s*(?=\D)""")
+    /** A number column before the name: "2  CHICKEN BIRIYANI", but not "2 x Coffee". */
+    private val leadingNumber = Regex("""^(\d{1,3})\s+(?![xX×*]\s)(?=\D)""")
+    /** "Sl", "Sr No", "S.No", "#" - and "SI", which is how OCR tends to read "Sl". */
+    private val serialHeading = Regex("""^\W*(?:s[lri1]\b|s\W*no\b|no\b|#)""")
     private val quantityPrefix = Regex("""^(\d+(?:\.\d+)?)\s*[xX×*]\s*(.+)$""")
     private val betweenNumbers = Regex("""[\sxX×*@=|]*""")
 
@@ -64,9 +64,11 @@ object ReceiptParser {
         val date = ReceiptDateExtractor.findFirst(lines)
 
         val total = findTotal(receipt)
-        val subtotal = receipt.firstAmount(subtotalLabels)
         val tax = findTax(receipt)
         val discount = receipt.firstAmount(discountLabels)
+        val lineItems = findLineItems(receipt)
+        val subtotal = receipt.firstAmount(subtotalLabels)
+            ?: findUnlabelledSubtotal(receipt, total, tax, discount, lineItems)
 
         val uncertain = mutableSetOf<ReceiptField>()
         if (merchant == null) uncertain += ReceiptField.MERCHANT
@@ -86,9 +88,9 @@ object ReceiptParser {
             subtotal = subtotal,
             tax = tax,
             discount = discount,
-            receiptNumber = findReceiptNumber(lines),
+            receiptNumber = ReceiptNumberExtractor.findIn(lines),
             paymentMethodGuess = findPaymentMethod(receipt.labels),
-            lineItems = findLineItems(receipt),
+            lineItems = lineItems,
             uncertainFields = uncertain,
             hasValidationWarning = total == null || reconciles == false
         )
@@ -136,7 +138,7 @@ object ReceiptParser {
                 letters * 2 >= text.count { !it.isWhitespace() } &&
                 !genericHeading.matches(text) &&
                 !notAMerchant.containsMatchIn(text.lowercase()) &&
-                findReceiptNumber(listOf(text)) == null &&
+                !ReceiptNumberExtractor.isOn(text) &&
                 ReceiptDateExtractor.findFirst(listOf(text)) == null
         }
 
@@ -145,17 +147,25 @@ object ReceiptParser {
         receipt.firstAmount(finalTotalLabels, exclude = notTheTotal)
             ?: receipt.amounts(totalLabel, exclude = notTheTotal).maxOrNull()
 
+    /**
+     * Some bills print "Total" before the taxes and "Total amount payable" after
+     * them. The first is only taken as the subtotal when the sums agree.
+     */
+    private fun findUnlabelledSubtotal(
+        receipt: Lines, total: Money?, tax: Money?, discount: Money?, items: List<ParsedLineItem>
+    ): Money? {
+        if (total == null) return null
+        val itemSum = items.mapNotNull { it.total }.reduceOrNull(Money::plus)
+        return receipt.amounts(totalLabel, exclude = notTheTotal).firstOrNull {
+            it < total && (it == itemSum || (tax != null && reconciles(total, it, tax, discount) == true))
+        }
+    }
+
     private fun findTax(receipt: Lines): Money? {
         receipt.firstAmount(taxTotalLabels, exclude = notTheTax)?.let { return it }
         val components = taxComponentLabels.mapNotNull { receipt.amounts(it, exclude = notTheTax).firstOrNull() }
         if (components.isNotEmpty()) return components.reduce(Money::plus)
         return receipt.firstAmount(taxLabels, exclude = notTheTax)
-    }
-
-    private fun findReceiptNumber(lines: List<String>): String? = lines.firstNotNullOfOrNull { line ->
-        receiptNumberPattern.findAll(line)
-            .map { it.groupValues[1].trimEnd('-', '/') }
-            .firstOrNull { number -> number.any(Char::isDigit) }
     }
 
     private fun findPaymentMethod(labels: List<String>): String? {
@@ -182,9 +192,28 @@ object ReceiptParser {
         val rows = (0 until end).mapNotNull { readItemRow(receipt, it) }
         // Once any price has decimals they all do, which rules out house numbers and the like
         val pricesHaveDecimals = rows.any { it.numbers.last().hasDecimals }
-        return rows
-            .filter { !pricesHaveDecimals || it.numbers.last().hasDecimals }
-            .map(::toLineItem)
+        val items = rows.filter { !pricesHaveDecimals || it.numbers.last().hasDecimals }
+        val leading = leadingColumn(receipt, items)
+        return items.map { toLineItem(it, leading) }
+    }
+
+    private enum class LeadingColumn { SERIAL, QUANTITY, NONE }
+
+    /** What a number before each name means. Left in the name, a serial number reads like a quantity. */
+    private fun leadingColumn(receipt: Lines, rows: List<ItemRow>): LeadingColumn {
+        val numbers = rows.mapNotNull { leadingNumber.find(it.name)?.groupValues?.get(1)?.toInt() }
+        val hasSerialHeading = receipt.labels.any {
+            serialHeading.containsMatchIn(it) && columnHeading.findAll(it).count() >= 2
+        }
+        return when {
+            hasSerialHeading -> LeadingColumn.SERIAL
+            numbers.size < 2 -> LeadingColumn.NONE
+            // Counting up from 1, perhaps with a row OCR missed
+            numbers.first() == 1 && numbers.zipWithNext().all { (a, b) -> b > a } -> LeadingColumn.SERIAL
+            numbers.size == rows.size -> LeadingColumn.QUANTITY
+            // Only some names start with a number, so it belongs to them: "7 UP"
+            else -> LeadingColumn.NONE
+        }
     }
 
     private fun readItemRow(receipt: Lines, index: Int): ItemRow? {
@@ -211,7 +240,7 @@ object ReceiptParser {
         val label = receipt.labels[index]
         return notAnItem.containsMatchIn(label) ||
             (taxComponentLabels + taxLabels + discountLabels).any { it.containsMatchIn(label) } ||
-            findReceiptNumber(listOf(receipt.text[index])) != null ||
+            ReceiptNumberExtractor.isOn(receipt.text[index]) ||
             ReceiptDateExtractor.findFirst(listOf(receipt.text[index])) != null
     }
 
@@ -230,8 +259,12 @@ object ReceiptParser {
         return run
     }
 
-    private fun toLineItem(row: ItemRow): ParsedLineItem {
-        val withoutSerial = row.name.replace(serialPrefix, "")
+    private fun toLineItem(row: ItemRow, leading: LeadingColumn): ParsedLineItem {
+        val leadingQuantity = leadingNumber.find(row.name)?.groupValues?.get(1)?.toDouble()
+            .takeIf { leading == LeadingColumn.QUANTITY }
+        val withoutSerial = row.name
+            .let { if (leading == LeadingColumn.NONE) it else it.replace(leadingNumber, "") }
+            .replace(serialPrefix, "")
         val prefix = quantityPrefix.find(withoutSerial)
         val total = row.numbers.last()
         val others = row.numbers.dropLast(1)
@@ -242,12 +275,32 @@ object ReceiptParser {
                 .firstOrNull { it.money != null && abs(others[i].value * it.value - total.value) < 0.02 }
                 ?.let { others[i] to it }
         }
+        val lone = others.singleOrNull().takeIf { pair == null && prefix == null && leadingQuantity == null }
+        val missedQuantity = lone?.let { quantityFromRate(it, total) }
         return ParsedLineItem(
             name = (prefix?.groupValues?.get(2) ?: withoutSerial).trim(),
-            quantity = pair?.first?.value ?: prefix?.groupValues?.get(1)?.toDoubleOrNull(),
-            unitPrice = pair?.second?.money,
+            quantity = pair?.first?.value
+                ?: prefix?.groupValues?.get(1)?.toDoubleOrNull()
+                ?: leadingQuantity
+                ?: missedQuantity
+                ?: lone?.let { loneQuantity(it, total) },
+            unitPrice = pair?.second?.money ?: lone?.money.takeIf { missedQuantity != null },
             total = total.money
         )
+    }
+
+    /** A bill with a quantity but no rate column: "Dosa  2  240.00". */
+    private fun loneQuantity(number: NumberToken, total: NumberToken): Double? =
+        number.value.takeIf { total.hasDecimals && !number.hasDecimals && it in 1.0..99.0 }
+
+    /**
+     * ML Kit often skips a digit standing alone in its column, leaving only
+     * "BOTTLE WATER  19.05  38.10". The quantity is then how often the rate fits.
+     */
+    private fun quantityFromRate(rate: NumberToken, total: NumberToken): Double? {
+        if (rate.money == null || !rate.hasDecimals || rate.value <= 0) return null
+        val times = (total.value / rate.value).roundToInt()
+        return times.toDouble().takeIf { times in 1..99 && abs(times * rate.value - total.value) < 0.02 }
     }
 
     /** Null when there isn't enough data to check; true/false once there is. */

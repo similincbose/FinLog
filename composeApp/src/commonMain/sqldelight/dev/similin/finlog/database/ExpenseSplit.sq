@@ -1,0 +1,46 @@
+-- What each other person's part of an expense is. The owner's own part is
+-- expense.my_share_minor_units; together they add up to the expense's amount.
+CREATE TABLE expense_split (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    expense_id INTEGER NOT NULL REFERENCES expense(id) ON DELETE CASCADE,
+    person_id INTEGER NOT NULL REFERENCES person(id),
+    share_minor_units INTEGER NOT NULL
+);
+
+CREATE INDEX expense_split_expense_index ON expense_split(expense_id);
+CREATE INDEX expense_split_person_index ON expense_split(person_id);
+
+selectByExpenseId:
+SELECT expense_split.person_id, person.name AS person_name, expense_split.share_minor_units
+FROM expense_split
+JOIN person ON person.id = expense_split.person_id
+WHERE expense_split.expense_id = ?
+ORDER BY person.name COLLATE NOCASE ASC;
+
+insert:
+INSERT INTO expense_split (expense_id, person_id, share_minor_units) VALUES (?, ?, ?);
+
+deleteByExpenseId:
+DELETE FROM expense_split WHERE expense_id = ?;
+
+-- Positive: they owe you. Negative: you owe them. Only what is between you and
+-- each person counts; what two others owe each other isn't tracked.
+balances:
+SELECT person_id, currency_code, SUM(amount) AS balance
+FROM (
+    SELECT expense_split.person_id AS person_id, expense.currency_code AS currency_code,
+        expense_split.share_minor_units AS amount
+    FROM expense_split
+    JOIN expense ON expense.id = expense_split.expense_id
+    WHERE expense.paid_by_person_id IS NULL
+    UNION ALL
+    SELECT expense.paid_by_person_id AS person_id, expense.currency_code AS currency_code,
+        -COALESCE(expense.my_share_minor_units, 0) AS amount
+    FROM expense
+    WHERE expense.paid_by_person_id IS NOT NULL
+    UNION ALL
+    SELECT settlement.person_id AS person_id, settlement.currency_code AS currency_code,
+        -settlement.received_minor_units AS amount
+    FROM settlement
+)
+GROUP BY person_id, currency_code;

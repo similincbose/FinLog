@@ -3,9 +3,12 @@ package dev.similin.finlog.data.local.database
 import kotlinx.datetime.LocalDate
 import dev.similin.finlog.data.models.Category
 import dev.similin.finlog.data.models.Expense
+import dev.similin.finlog.data.models.ExpenseSplit
 import dev.similin.finlog.data.models.LineItem
 import dev.similin.finlog.data.models.Money
 import dev.similin.finlog.data.models.PaymentMethod
+import dev.similin.finlog.data.models.Person
+import dev.similin.finlog.data.models.PersonShare
 import dev.similin.finlog.database.SelectById
 import dev.similin.finlog.database.SelectLargestBetween
 import dev.similin.finlog.database.SelectRecent
@@ -54,6 +57,9 @@ fun SelectWithDetails.toDomain(lineItems: List<LineItem>): Expense = buildExpens
     needsReview = expense_needs_review,
     createdAt = expense_created_at,
     updatedAt = expense_updated_at,
+    paidByPersonId = expense_paid_by_person_id,
+    payerName = payer_name,
+    myShareMinorUnits = expense_my_share_minor_units,
     categoryId = category_id,
     categoryName = category_name,
     categoryIconKey = category_icon_key,
@@ -82,6 +88,9 @@ fun SelectRecent.toDomain(lineItems: List<LineItem>): Expense = buildExpense(
     needsReview = expense_needs_review,
     createdAt = expense_created_at,
     updatedAt = expense_updated_at,
+    paidByPersonId = expense_paid_by_person_id,
+    payerName = payer_name,
+    myShareMinorUnits = expense_my_share_minor_units,
     categoryId = category_id,
     categoryName = category_name,
     categoryIconKey = category_icon_key,
@@ -110,6 +119,9 @@ fun SelectLargestBetween.toDomain(lineItems: List<LineItem>): Expense = buildExp
     needsReview = expense_needs_review,
     createdAt = expense_created_at,
     updatedAt = expense_updated_at,
+    paidByPersonId = expense_paid_by_person_id,
+    payerName = payer_name,
+    myShareMinorUnits = expense_my_share_minor_units,
     categoryId = category_id,
     categoryName = category_name,
     categoryIconKey = category_icon_key,
@@ -123,7 +135,7 @@ fun SelectLargestBetween.toDomain(lineItems: List<LineItem>): Expense = buildExp
     lineItems = lineItems
 )
 
-fun SelectById.toDomain(lineItems: List<LineItem>): Expense = buildExpense(
+fun SelectById.toDomain(lineItems: List<LineItem>, shares: List<PersonShare>): Expense = buildExpense(
     id = expense_id,
     amountMinorUnits = expense_amount_minor_units,
     currencyCode = expense_currency_code,
@@ -138,6 +150,9 @@ fun SelectById.toDomain(lineItems: List<LineItem>): Expense = buildExpense(
     needsReview = expense_needs_review,
     createdAt = expense_created_at,
     updatedAt = expense_updated_at,
+    paidByPersonId = expense_paid_by_person_id,
+    payerName = payer_name,
+    myShareMinorUnits = expense_my_share_minor_units,
     categoryId = category_id,
     categoryName = category_name,
     categoryIconKey = category_icon_key,
@@ -148,7 +163,8 @@ fun SelectById.toDomain(lineItems: List<LineItem>): Expense = buildExpense(
     paymentMethodName = payment_method_name,
     paymentMethodSortOrder = payment_method_sort_order,
     paymentMethodIsDefault = payment_method_is_default,
-    lineItems = lineItems
+    lineItems = lineItems,
+    shares = shares
 )
 
 /**
@@ -172,6 +188,9 @@ private fun buildExpense(
     needsReview: Long,
     createdAt: Long,
     updatedAt: Long,
+    paidByPersonId: Long?,
+    payerName: String?,
+    myShareMinorUnits: Long?,
     categoryId: Long,
     categoryName: String,
     categoryIconKey: String,
@@ -182,7 +201,8 @@ private fun buildExpense(
     paymentMethodName: String,
     paymentMethodSortOrder: Long,
     paymentMethodIsDefault: Long,
-    lineItems: List<LineItem>
+    lineItems: List<LineItem>,
+    shares: List<PersonShare> = emptyList()
 ) = Expense(
     id = id,
     amount = Money(amountMinorUnits, currencyCode),
@@ -211,5 +231,12 @@ private fun buildExpense(
     needsReview = needsReview != 0L,
     lineItems = lineItems,
     createdAt = Instant.fromEpochMilliseconds(createdAt),
-    updatedAt = Instant.fromEpochMilliseconds(updatedAt)
+    updatedAt = Instant.fromEpochMilliseconds(updatedAt),
+    split = myShareMinorUnits?.let {
+        ExpenseSplit(
+            paidBy = if (paidByPersonId != null && payerName != null) Person(paidByPersonId, payerName) else null,
+            myShare = Money(it, currencyCode),
+            shares = shares
+        )
+    }
 )

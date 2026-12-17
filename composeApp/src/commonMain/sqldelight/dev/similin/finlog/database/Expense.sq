@@ -14,7 +14,11 @@ CREATE TABLE expense (
     receipt_number TEXT,
     needs_review INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL,
-    updated_at INTEGER NOT NULL
+    updated_at INTEGER NOT NULL,
+    -- Null when you paid
+    paid_by_person_id INTEGER REFERENCES person(id),
+    -- Your part of a split expense; null when it isn't split and all of it is yours
+    my_share_minor_units INTEGER
 );
 
 CREATE INDEX expense_date_index ON expense(expense_date);
@@ -38,6 +42,9 @@ SELECT
     expense.needs_review AS expense_needs_review,
     expense.created_at AS expense_created_at,
     expense.updated_at AS expense_updated_at,
+    expense.paid_by_person_id AS expense_paid_by_person_id,
+    expense.my_share_minor_units AS expense_my_share_minor_units,
+    payer.name AS payer_name,
     category.id AS category_id,
     category.name AS category_name,
     category.icon_key AS category_icon_key,
@@ -51,6 +58,7 @@ SELECT
 FROM expense
 JOIN category ON category.id = expense.category_id
 JOIN payment_method ON payment_method.id = expense.payment_method_id
+LEFT JOIN person AS payer ON payer.id = expense.paid_by_person_id
 WHERE (:searchQuery IS NULL OR expense.merchant LIKE '%' || :searchQuery || '%' OR expense.notes LIKE '%' || :searchQuery || '%')
 AND (:categoryId IS NULL OR expense.category_id = :categoryId)
 AND (:paymentMethodId IS NULL OR expense.payment_method_id = :paymentMethodId)
@@ -76,6 +84,9 @@ SELECT
     expense.needs_review AS expense_needs_review,
     expense.created_at AS expense_created_at,
     expense.updated_at AS expense_updated_at,
+    expense.paid_by_person_id AS expense_paid_by_person_id,
+    expense.my_share_minor_units AS expense_my_share_minor_units,
+    payer.name AS payer_name,
     category.id AS category_id,
     category.name AS category_name,
     category.icon_key AS category_icon_key,
@@ -89,6 +100,7 @@ SELECT
 FROM expense
 JOIN category ON category.id = expense.category_id
 JOIN payment_method ON payment_method.id = expense.payment_method_id
+LEFT JOIN person AS payer ON payer.id = expense.paid_by_person_id
 ORDER BY expense.expense_date DESC, expense.created_at DESC
 LIMIT :limit;
 
@@ -108,6 +120,9 @@ SELECT
     expense.needs_review AS expense_needs_review,
     expense.created_at AS expense_created_at,
     expense.updated_at AS expense_updated_at,
+    expense.paid_by_person_id AS expense_paid_by_person_id,
+    expense.my_share_minor_units AS expense_my_share_minor_units,
+    payer.name AS payer_name,
     category.id AS category_id,
     category.name AS category_name,
     category.icon_key AS category_icon_key,
@@ -121,10 +136,12 @@ SELECT
 FROM expense
 JOIN category ON category.id = expense.category_id
 JOIN payment_method ON payment_method.id = expense.payment_method_id
+LEFT JOIN person AS payer ON payer.id = expense.paid_by_person_id
 WHERE expense.id = ?;
 
+-- Totals count what you spent: your share of a split expense, all of any other.
 selectTotalBetween:
-SELECT COALESCE(SUM(amount_minor_units), 0)
+SELECT COALESCE(SUM(COALESCE(my_share_minor_units, amount_minor_units)), 0)
 FROM expense
 WHERE expense_date >= :dateFrom AND expense_date <= :dateTo;
 
@@ -144,6 +161,9 @@ SELECT
     expense.needs_review AS expense_needs_review,
     expense.created_at AS expense_created_at,
     expense.updated_at AS expense_updated_at,
+    expense.paid_by_person_id AS expense_paid_by_person_id,
+    expense.my_share_minor_units AS expense_my_share_minor_units,
+    payer.name AS payer_name,
     category.id AS category_id,
     category.name AS category_name,
     category.icon_key AS category_icon_key,
@@ -157,8 +177,9 @@ SELECT
 FROM expense
 JOIN category ON category.id = expense.category_id
 JOIN payment_method ON payment_method.id = expense.payment_method_id
+LEFT JOIN person AS payer ON payer.id = expense.paid_by_person_id
 WHERE expense.expense_date >= :dateFrom AND expense.expense_date <= :dateTo
-ORDER BY expense.amount_minor_units DESC
+ORDER BY COALESCE(expense.my_share_minor_units, expense.amount_minor_units) DESC
 LIMIT 1;
 
 selectCountBetween:
@@ -167,14 +188,20 @@ FROM expense
 WHERE expense_date >= :dateFrom AND expense_date <= :dateTo;
 
 selectCategoryTotalsBetween:
-SELECT category_id, SUM(amount_minor_units) AS total
+SELECT category_id, SUM(COALESCE(my_share_minor_units, amount_minor_units)) AS total
 FROM expense
 WHERE expense_date >= :dateFrom AND expense_date <= :dateTo
 GROUP BY category_id
 ORDER BY total DESC;
 
+-- month is "2026-12".
+selectMonthlyTotals:
+SELECT SUBSTR(expense_date, 1, 7) AS month, SUM(COALESCE(my_share_minor_units, amount_minor_units)) AS total
+FROM expense
+GROUP BY SUBSTR(expense_date, 1, 7);
+
 selectDailyTotalsBetween:
-SELECT expense_date, SUM(amount_minor_units) AS total
+SELECT expense_date, SUM(COALESCE(my_share_minor_units, amount_minor_units)) AS total
 FROM expense
 WHERE expense_date >= :dateFrom AND expense_date <= :dateTo
 GROUP BY expense_date;
@@ -183,8 +210,9 @@ insert:
 INSERT INTO expense (
     amount_minor_units, currency_code, category_id, payment_method_id, merchant,
     notes, expense_date, receipt_image_path, subtotal_minor_units, tax_minor_units,
-    discount_minor_units, receipt_number, needs_review, created_at, updated_at
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+    discount_minor_units, receipt_number, needs_review, created_at, updated_at,
+    paid_by_person_id, my_share_minor_units
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 update:
 UPDATE expense SET
@@ -201,7 +229,9 @@ UPDATE expense SET
     discount_minor_units = ?,
     receipt_number = ?,
     needs_review = ?,
-    updated_at = ?
+    updated_at = ?,
+    paid_by_person_id = ?,
+    my_share_minor_units = ?
 WHERE id = ?;
 
 deleteById:

@@ -1,0 +1,26 @@
+-- Version 1 to 2: splitting expenses with other people.
+CREATE TABLE person (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL
+);
+
+ALTER TABLE expense ADD COLUMN paid_by_person_id INTEGER REFERENCES person(id);
+ALTER TABLE expense ADD COLUMN my_share_minor_units INTEGER;
+
+CREATE TABLE expense_split (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    expense_id INTEGER NOT NULL REFERENCES expense(id) ON DELETE CASCADE,
+    person_id INTEGER NOT NULL REFERENCES person(id),
+    share_minor_units INTEGER NOT NULL
+);
+CREATE INDEX expense_split_expense_index ON expense_split(expense_id);
+CREATE INDEX expense_split_person_index ON expense_split(person_id);
+
+CREATE TABLE settlement (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    person_id INTEGER NOT NULL REFERENCES person(id),
+    received_minor_units INTEGER NOT NULL,
+    currency_code TEXT NOT NULL,
+    settled_on TEXT NOT NULL
+);
+CREATE INDEX settlement_person_index ON settlement(person_id);

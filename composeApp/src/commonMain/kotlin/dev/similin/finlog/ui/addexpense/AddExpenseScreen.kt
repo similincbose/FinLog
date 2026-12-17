@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.similin.finlog.ui.components.FilterChip
 import dev.similin.finlog.ui.components.MoneyInput
+import dev.similin.finlog.ui.components.SplitSection
 import dev.similin.finlog.ui.theme.Spacing
 import dev.similin.finlog.utils.date.asDayMonthYear
 import dev.similin.finlog.utils.date.toEpochMillisUtc
@@ -167,6 +168,15 @@ fun AddExpenseScreen(
                 label = { Text("Notes") },
                 placeholder = { Text("Optional") },
                 modifier = Modifier.fillMaxWidth()
+            )
+
+            SplitSection(
+                draft = state.split,
+                amountText = state.amountText,
+                currencyCode = currencyCode,
+                error = state.splitError,
+                onChange = viewModel::onSplitChange,
+                onAddPerson = viewModel::addPerson
             )
 
             Button(

@@ -20,6 +20,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,11 +34,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.similin.finlog.data.models.Expense
+import dev.similin.finlog.data.models.BillDebt
+import dev.similin.finlog.data.models.Money
+import dev.similin.finlog.data.models.formatQuantity
 import dev.similin.finlog.ui.components.CategoryIcon
 import dev.similin.finlog.ui.theme.MoneyDisplayStyle
 import dev.similin.finlog.ui.theme.Spacing
 import dev.similin.finlog.utils.date.asDayMonthYear
+import dev.similin.finlog.utils.date.asRelativeLabel
 import dev.similin.finlog.utils.money.MoneyFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -50,6 +54,7 @@ fun ExpenseDetailScreen(
 ) {
     val state by viewModel.uiState
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var settling by remember { mutableStateOf<BillDebt?>(null) }
 
     LaunchedEffect(state.isDeleted) {
         if (state.isDeleted) onBackClick()
@@ -132,6 +137,22 @@ fun ExpenseDetailScreen(
                 }
             }
 
+            // Payments stay visible even if the split was switched off after them
+            if (expense.split != null || state.debts.isNotEmpty()) {
+                HorizontalDivider()
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    Text(text = "Split", style = MaterialTheme.typography.titleMedium)
+                    expense.split?.let { split ->
+                        DetailRow(label = "Paid by", value = split.paidBy?.name ?: "You")
+                        DetailRow(label = "Your share", value = MoneyFormatter.format(split.myShare))
+                        split.shares.forEach { DetailRow(label = it.person.name, value = MoneyFormatter.format(it.share)) }
+                    }
+                    state.debts.forEach { debt ->
+                        DebtRow(debt, onSettle = { settling = debt }, onUndo = { viewModel.undoSettle(debt) })
+                    }
+                }
+            }
+
             if (expense.lineItems.isNotEmpty()) {
                 HorizontalDivider()
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
@@ -141,7 +162,17 @@ fun ExpenseDetailScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(text = item.name, style = MaterialTheme.typography.bodyMedium)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(text = item.name, style = MaterialTheme.typography.bodyMedium)
+                                if (item.quantity != null) {
+                                    val quantity = formatQuantity(item.quantity)
+                                    Text(
+                                        text = item.unitPrice?.let { "$quantity × ${MoneyFormatter.format(it)}" } ?: "Qty $quantity",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
                             if (item.total != null) {
                                 Text(text = MoneyFormatter.format(item.total), style = MaterialTheme.typography.bodyMedium)
                             }
@@ -152,11 +183,26 @@ fun ExpenseDetailScreen(
         }
     }
 
+    settling?.let { debt ->
+        SettleBillDialog(
+            debt = debt,
+            balanceAfter = viewModel.balanceAfter(debt),
+            onConfirm = {
+                settling = null
+                viewModel.settle(debt)
+            },
+            onDismiss = { settling = null }
+        )
+    }
+
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("Delete expense?") },
-            text = { Text("This can't be undone.") },
+            text = {
+                val alsoLost = if (state.debts.any { it.settlements.isNotEmpty() }) " Payments settled on it are removed too." else ""
+                Text("This can't be undone.$alsoLost")
+            },
             confirmButton = {
                 TextButton(onClick = {
                     showDeleteConfirm = false
@@ -168,6 +214,62 @@ fun ExpenseDetailScreen(
             }
         )
     }
+}
+
+/** What is still owed for this bill with a way to settle it, or when it was settled with a way back. */
+@Composable
+private fun DebtRow(debt: BillDebt, onSettle: () -> Unit, onUndo: () -> Unit) {
+    val isSettled = debt.remaining.isZero
+    val lastPaid = debt.settlements.firstOrNull()?.date?.asRelativeLabel()
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = if (isSettled) "Settled with ${debt.person.name}" else describeDebt(debt.person.name, debt.remaining),
+                style = MaterialTheme.typography.bodyLarge
+            )
+            if (lastPaid != null) {
+                Text(
+                    text = if (isSettled) lastPaid else "Partly settled · $lastPaid",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        if (debt.settlements.isNotEmpty()) TextButton(onClick = onUndo) { Text("Undo") }
+        if (!isSettled) OutlinedButton(onClick = onSettle) { Text("Settle") }
+    }
+}
+
+@Composable
+private fun SettleBillDialog(debt: BillDebt, balanceAfter: Money, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    val name = debt.person.name
+    val amount = MoneyFormatter.format(debt.remaining.absolute())
+    // Paying more than is owed overall usually means this was already recorded under Balances
+    val turnsAround = !balanceAfter.isZero && balanceAfter.isNegative != debt.remaining.isNegative
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (debt.remaining.isNegative) "You paid $name $amount?" else "$name paid you $amount?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Text("This only records the payment. FinLog doesn't move any money, and it won't count as spending.")
+                if (turnsAround) {
+                    Text("Overall, this will leave: ${describeDebt(name, balanceAfter)}. Cancel if you already recorded this payment under Balances.")
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onConfirm) { Text("Record") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+private fun describeDebt(name: String, amount: Money): String {
+    val formatted = MoneyFormatter.format(amount.absolute())
+    return if (amount.isNegative) "You owe $name $formatted" else "$name owes you $formatted"
 }
 
 @Composable
