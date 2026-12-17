@@ -11,9 +11,9 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Finlog</string>
+	<string>FinLog</string>
 	<key>CFBundleDisplayName</key>
-	<string>Finlog</string>
+	<string>FinLog</string>
 	<key>CFBundlePackageType</key>
 	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
 	<key>CFBundleShortVersionString</key>
@@ -25,9 +25,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Finlog needs the camera to scan receipts.</string>
+	<string>FinLog needs the camera to scan receipts.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Finlog needs photo access to scan a receipt from your library.</string>
+	<string>FinLog needs photo access to scan a receipt from your library.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

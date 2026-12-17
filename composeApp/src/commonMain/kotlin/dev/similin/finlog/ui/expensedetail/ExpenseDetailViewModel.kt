@@ -43,20 +43,14 @@ class ExpenseDetailViewModel(
     }
 
     fun load() {
-        viewModelScope.launch {
-            uiState.value = uiState.value.copy(isLoading = true)
-            refresh()
-        }
+        viewModelScope.launch { refresh() }
     }
 
     private suspend fun refresh() {
         val expense = expenseRepository.getById(expenseId)
-        uiState.value = uiState.value.copy(
-            isLoading = false,
-            expense = expense,
-            debts = expense?.let { peopleRepository.getDebts(it) }.orEmpty(),
-            balances = peopleRepository.getBalances()
-        )
+        val debts = expense?.let { peopleRepository.getDebts(it) }.orEmpty()
+        val balances = peopleRepository.getBalances()
+        uiState.value = uiState.value.copy(isLoading = false, expense = expense, debts = debts, balances = balances)
     }
 
     /** What would stand between you and them overall once [debt] is settled. */

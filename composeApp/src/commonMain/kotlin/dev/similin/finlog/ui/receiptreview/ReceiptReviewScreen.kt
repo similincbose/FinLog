@@ -8,20 +8,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.WarningAmber
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -30,28 +23,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.similin.finlog.data.models.ReceiptField
-import dev.similin.finlog.ui.components.CategoryIcon
-import dev.similin.finlog.ui.components.FilterChip
+import dev.similin.finlog.ui.components.ChoiceRow
+import dev.similin.finlog.ui.components.DateField
 import dev.similin.finlog.ui.components.MoneyInput
+import dev.similin.finlog.ui.components.PrimaryButton
 import dev.similin.finlog.ui.components.SplitSection
+import dev.similin.finlog.ui.components.formContent
 import dev.similin.finlog.ui.theme.Spacing
-import dev.similin.finlog.utils.date.asDayMonthYear
-import dev.similin.finlog.utils.date.toEpochMillisUtc
-import dev.similin.finlog.utils.date.toLocalDateFromEpochMillisUtc
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,7 +59,6 @@ fun ReceiptReviewScreen(
         if (state.nothingToReview) onBackClick()
     }
 
-    var showDatePicker by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = modifier,
@@ -94,11 +81,7 @@ fun ReceiptReviewScreen(
         }
 
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(Spacing.md),
+            modifier = Modifier.formContent(padding),
             verticalArrangement = Arrangement.spacedBy(Spacing.lg)
         ) {
             Column(
@@ -129,44 +112,12 @@ fun ReceiptReviewScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                Text(text = "Category", style = MaterialTheme.typography.labelLarge)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                    items(state.categories, key = { it.id }) { category ->
-                        FilterChip(
-                            label = category.name,
-                            isSelected = state.selectedCategoryId == category.id,
-                            onClick = { viewModel.onCategorySelected(category.id) }
-                        )
-                    }
-                }
-            }
+            ChoiceRow("Category", state.categories.map { it.id to it.name }, state.selectedCategoryId, viewModel::onCategorySelected)
 
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                Text(text = "Payment method", style = MaterialTheme.typography.labelLarge)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                    items(state.paymentMethods, key = { it.id }) { method ->
-                        FilterChip(
-                            label = method.name,
-                            isSelected = state.selectedPaymentMethodId == method.id,
-                            onClick = { viewModel.onPaymentMethodSelected(method.id) }
-                        )
-                    }
-                }
-            }
+            ChoiceRow("Payment method", state.paymentMethods.map { it.id to it.name }, state.selectedPaymentMethodId, viewModel::onPaymentMethodSelected)
 
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    FieldLabel("Date", ReceiptField.DATE in state.uncertainFields)
-                    TextButton(onClick = { showDatePicker = true }) {
-                        Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(text = "  " + state.date.asDayMonthYear())
-                    }
-                }
+            DateField(state.date, viewModel::onDateChange) {
+                FieldLabel("Date", ReceiptField.DATE in state.uncertainFields)
             }
 
             HorizontalDivider()
@@ -176,6 +127,7 @@ fun ReceiptReviewScreen(
                 onValueChange = viewModel::onSubtotalChange,
                 label = { Text("Subtotal") },
                 placeholder = { Text("Optional") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -184,6 +136,7 @@ fun ReceiptReviewScreen(
                 onValueChange = viewModel::onTaxChange,
                 label = { Text("Tax") },
                 placeholder = { Text("Optional") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -192,6 +145,7 @@ fun ReceiptReviewScreen(
                 onValueChange = viewModel::onDiscountChange,
                 label = { Text("Discount") },
                 placeholder = { Text("Optional") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -273,33 +227,13 @@ fun ReceiptReviewScreen(
                 onAddPerson = viewModel::addPerson
             )
 
-            Button(
+            PrimaryButton(
                 onClick = viewModel::save,
                 enabled = !state.isSaving,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(if (state.isSaving) "Saving…" else "Save Expense")
             }
-        }
-    }
-
-    if (showDatePicker) {
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = state.date.toEpochMillisUtc()
-        )
-        DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    datePickerState.selectedDateMillis?.let { millis -> viewModel.onDateChange(millis.toLocalDateFromEpochMillisUtc()) }
-                    showDatePicker = false
-                }) { Text("OK") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
-            }
-        ) {
-            DatePicker(state = datePickerState)
         }
     }
 }

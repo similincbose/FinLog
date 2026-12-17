@@ -32,7 +32,6 @@ import dev.similin.finlog.ui.theme.Spacing
 import dev.similin.finlog.utils.money.MoneyFormatter
 
 /** The "Split this expense" part of an expense form. Off, it is a single row. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SplitSection(
     draft: SplitDraft,
@@ -41,7 +40,7 @@ fun SplitSection(
     error: String?,
     onChange: (SplitDraft) -> Unit,
     /** Returns why the name can't be used, or null once the person is added. */
-    onAddPerson: (String) -> String?,
+    onAddPerson: suspend (String) -> String?,
     modifier: Modifier = Modifier
 ) {
     var isAddingPerson by remember { mutableStateOf(false) }
@@ -64,39 +63,27 @@ fun SplitSection(
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.weight(1f)
             )
-            Switch(checked = draft.isOn, onCheckedChange = null)
+            SwitchIndicator(checked = draft.isOn)
         }
 
         if (draft.isOn) {
-            Text(text = "Paid by", style = MaterialTheme.typography.bodyMedium)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                verticalArrangement = Arrangement.spacedBy(Spacing.xs)
-            ) {
+            ChipGroup("Paid by") {
                 choices.forEach { (id, name) ->
                     FilterChip(label = name, isSelected = draft.paidBy == id, onClick = { onChange(draft.copy(paidBy = id)) })
                 }
             }
 
-            Text(text = "Shared by", style = MaterialTheme.typography.bodyMedium)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                verticalArrangement = Arrangement.spacedBy(Spacing.xs)
-            ) {
+            ChipGroup("Shared by") {
                 choices.forEach { (id, name) ->
-                    FilterChip(label = name, isSelected = id in draft.sharers, onClick = { onChange(draft.toggled(id)) })
+                    FilterChip(label = name, isSelected = id in draft.sharers, onClick = { onChange(draft.toggled(id)) }, role = Role.Checkbox)
                 }
-                FilterChip(label = "+ Add person", isSelected = false, onClick = { isAddingPerson = true })
+                FilterChip(label = "+ Add person", isSelected = false, onClick = { isAddingPerson = true }, role = Role.Button)
             }
 
             if (draft.suggestions.isNotEmpty()) {
-                Text(text = "Add someone from before", style = MaterialTheme.typography.bodyMedium)
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.xs)
-                ) {
+                ChipGroup("Add someone from before") {
                     draft.suggestions.forEach { person ->
-                        FilterChip(label = "+ ${person.name}", isSelected = false, onClick = { onChange(draft.toggled(person.id)) })
+                        FilterChip(label = "+ ${person.name}", isSelected = false, onClick = { onChange(draft.toggled(person.id)) }, role = Role.Button)
                     }
                 }
             }
@@ -172,5 +159,14 @@ fun SplitSection(
             },
             onSaved = { isAddingPerson = false }
         )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChipGroup(label: String, chips: @Composable () -> Unit) {
+    Column {
+        Text(text = label, style = MaterialTheme.typography.bodyMedium)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) { chips() }
     }
 }

@@ -32,7 +32,6 @@ class ManageCategoriesViewModel(
 
     fun load() {
         viewModelScope.launch {
-            uiState.value = uiState.value.copy(isLoading = true)
             val categories = categoryRepository.getAll()
             uiState.value = uiState.value.copy(isLoading = false, categories = categories)
         }

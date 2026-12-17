@@ -41,7 +41,6 @@ class ManagePaymentMethodsViewModel(
 
     fun load() {
         viewModelScope.launch {
-            uiState.value = uiState.value.copy(isLoading = true)
             val methods = paymentMethodRepository.getAll()
             uiState.value = uiState.value.copy(isLoading = false, paymentMethods = methods)
         }
@@ -75,12 +74,15 @@ class ManagePaymentMethodsViewModel(
 
     fun saveEditor() {
         val state = uiState.value
+        if (!state.isEditorOpen) return
         val name = state.editorName.trim()
         if (name.isEmpty()) {
             uiState.value = state.copy(editorNameError = "Enter a name")
             return
         }
 
+        // Closed first, so a second tap can't save it twice
+        closeEditor()
         viewModelScope.launch {
             if (state.editorId != null) {
                 paymentMethodRepository.update(state.editorId, name)
@@ -88,7 +90,6 @@ class ManagePaymentMethodsViewModel(
                 paymentMethodRepository.add(name)
             }
             analytics.log(Events.PAYMENT_METHOD_CHANGED, Params.ACTION to if (state.editorId == null) Actions.ADDED else Actions.EDITED)
-            uiState.value = uiState.value.copy(isEditorOpen = false)
             load()
         }
     }

@@ -121,15 +121,15 @@ class InsightsViewModel(
                     else -> "all of ${before.start.asMonthYear()}"
                 },
                 averageDailySpend = Money(total.minorUnits / days, currency),
-                transactionCount = expenseRepository.getCountBetween(range.start, range.end),
-                largestTransaction = expenseRepository.getLargestBetween(range.start, range.end),
+                transactionCount = expenseRepository.getCountBetween(range.start, range.end, currency),
+                largestTransaction = expenseRepository.getLargestBetween(range.start, range.end, currency),
                 categoryBreakdown = breakdown(range, before, total)
             )
         }
     }
 
     private suspend fun months(today: LocalDate, currency: String): List<MonthTotal> {
-        val totals = expenseRepository.getMonthlyTotals()
+        val totals = expenseRepository.getMonthlyTotals(currency)
         val current = today.firstOfMonth()
         // An expense can be dated ahead, such as next month's rent
         val last = maxOf(current, totals.keys.maxOrNull() ?: current)
@@ -146,8 +146,8 @@ class InsightsViewModel(
 
     /** Highest first, then what was spent on before but not this time. */
     private suspend fun breakdown(range: DateRange, before: DateRange, total: Money): List<CategoryBreakdown> {
-        val now = expenseRepository.getCategoryTotalsBetween(range.start, range.end)
-        val previous = expenseRepository.getCategoryTotalsBetween(before.start, before.end).toMap()
+        val now = expenseRepository.getCategoryTotalsBetween(range.start, range.end, total.currencyCode)
+        val previous = expenseRepository.getCategoryTotalsBetween(before.start, before.end, total.currencyCode).toMap()
         val gone = previous.keys - now.map { it.first }.toSet()
         return (now + gone.map { it to 0L }).mapNotNull { (categoryId, spent) ->
             CategoryBreakdown(

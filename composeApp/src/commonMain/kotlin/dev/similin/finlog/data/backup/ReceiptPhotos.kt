@@ -27,5 +27,11 @@ class ReceiptPhotos(private val directory: String) {
         SystemFileSystem.atomicMove(partial, Path(path))
     }
 
+    /** Every file in the folder, half-written ones included. */
+    fun names(): Set<String> {
+        val folder = Path(directory)
+        return if (SystemFileSystem.exists(folder)) SystemFileSystem.list(folder).map { it.name }.toSet() else emptySet()
+    }
+
     fun delete(path: String) = SystemFileSystem.delete(Path(path), mustExist = false)
 }

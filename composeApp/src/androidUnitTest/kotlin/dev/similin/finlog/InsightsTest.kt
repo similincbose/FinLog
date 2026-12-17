@@ -1,5 +1,6 @@
 package dev.similin.finlog
 
+import dev.similin.finlog.data.backup.ReceiptPhotos
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.russhwolf.settings.MapSettings
 import dev.similin.finlog.data.local.preference.AppPreference
@@ -27,9 +28,9 @@ import kotlin.test.assertNull
 class InsightsTest {
 
     private val database = FinlogDatabase(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { FinlogDatabase.Schema.create(it) })
-    private val expenses = ExpenseRepository(database)
-    private val categories = CategoryRepository(database)
-    private val methods = PaymentMethodRepository(database)
+    private val expenses = ExpenseRepository(database, ReceiptPhotos("/nowhere"), Dispatchers.Unconfined)
+    private val categories = CategoryRepository(database, Dispatchers.Unconfined)
+    private val methods = PaymentMethodRepository(database, Dispatchers.Unconfined)
 
     @BeforeTest fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @AfterTest fun tearDown() = Dispatchers.resetMain()

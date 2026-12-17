@@ -11,10 +11,11 @@ A personal finance tracker built with Kotlin Multiplatform and Compose Multiplat
 - Track spending by category and payment method, with monthly totals and insights
 - Manage custom categories (name, icon, color) and payment methods
 - Split expenses with other people, equally or by custom amounts, see who owes whom and settle a single bill or a whole balance. Totals count only your share
+- Each expense keeps the currency it was paid in. Totals and insights count the currency chosen in Settings
 - Export all expenses as CSV
 - Import a bank or credit card statement (PDF, locked ones included, or CSV; Android). It is read on the phone, checked against its own balances or totals, and compared with what is already logged, so only missing payments are added
 - Google Drive backup and restore (Android), including receipt photos, into a private app folder in your own Drive
-- Local-first — all expenses are stored on the device with SQLDelight; there's no backend. The network is used only for the optional Drive backup, and for usage data and crash reports, which **Settings → Privacy → Share usage data** turns off
+- Local-first — all expenses are stored on the device with SQLDelight; there's no backend. The network is used only for the optional Drive backup, and for usage data and crash reports, which **Settings → Privacy → Share usage data** turns off. Android's own cloud backup is switched off for the app; setting up a new phone from the old one still copies the expenses across
 
 ## Structure
 
@@ -60,5 +61,7 @@ RELEASE_STORE_PASSWORD=...
 ```bash
 ./gradlew :composeApp:assembleRelease
 ```
+
+Release builds are shrunk with R8 (rules in `composeApp/proguard-rules.pro`) and run on ARM phones only. `assembleRelease` also uploads the mapping file to Crashlytics, which makes release crash reports readable.
 
 For iOS, open `iosApp/iosApp.xcodeproj` in Xcode and run on a simulator or device.

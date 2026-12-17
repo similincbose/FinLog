@@ -43,10 +43,10 @@ class SplitTest {
     private fun inr(minorUnits: Long) = Money(minorUnits, "INR")
 
     private class App(val database: FinlogDatabase = newDatabase()) {
-        val expenses = ExpenseRepository(database)
-        val categories = CategoryRepository(database)
-        val paymentMethods = PaymentMethodRepository(database)
-        val people = PeopleRepository(database)
+        val expenses = ExpenseRepository(database, ReceiptPhotos("/nowhere"), Dispatchers.Unconfined)
+        val categories = CategoryRepository(database, Dispatchers.Unconfined)
+        val paymentMethods = PaymentMethodRepository(database, Dispatchers.Unconfined)
+        val people = PeopleRepository(database, Dispatchers.Unconfined)
         val prefs = AppPreference(MapSettings())
         val backups = BackupRepository(database, prefs, ReceiptPhotos("/nowhere"), Json { ignoreUnknownKeys = true })
 
@@ -55,7 +55,7 @@ class SplitTest {
             paymentMethods.seedDefaultsIfNeeded()
         }
 
-        fun person(name: String): Person {
+        suspend fun person(name: String): Person {
             assertNull(people.saveName(null, name))
             return people.getAll().first { it.name == name }
         }
@@ -124,9 +124,9 @@ class SplitTest {
         app.expenses.add(app.input(inr(90000), SplitInput(null, inr(30000), mapOf(asha.id to inr(60000)))))
 
         assertEquals(inr(80000), app.expenses.getTotalBetween(day, day, "INR"))
-        assertEquals(80000, app.expenses.getCategoryTotalsBetween(day, day).single().second)
-        assertEquals(80000, app.expenses.getDailyTotalsBetween(day, day).values.single())
-        assertEquals(inr(50000), app.expenses.getLargestBetween(day, day)!!.spent)
+        assertEquals(80000, app.expenses.getCategoryTotalsBetween(day, day, "INR").single().second)
+        assertEquals(80000, app.expenses.getDailyTotalsBetween(day, day, "INR").values.single())
+        assertEquals(inr(50000), app.expenses.getLargestBetween(day, day, "INR")!!.spent)
         assertEquals(inr(80000), app.expenses.getFiltered().map { it.spent }.reduce(Money::plus))
 
         val csv = CsvExporter.build(app.expenses.getFiltered())

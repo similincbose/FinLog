@@ -13,15 +13,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.UploadFile
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,8 +31,12 @@ import androidx.compose.ui.unit.dp
 import dev.similin.finlog.ui.components.EmptyState
 import dev.similin.finlog.ui.components.ExpenseRow
 import dev.similin.finlog.ui.components.HeroSummaryCard
+import dev.similin.finlog.ui.components.PrimaryButton
+import dev.similin.finlog.ui.components.ScreenTitle
 import dev.similin.finlog.ui.components.SectionHeader
 import dev.similin.finlog.ui.components.StatTile
+import dev.similin.finlog.ui.components.readableWidth
+import dev.similin.finlog.ui.components.tabBarClearance
 import dev.similin.finlog.ui.statement.rememberStatementFilePicker
 import dev.similin.finlog.ui.theme.Spacing
 import dev.similin.finlog.utils.money.MoneyFormatter
@@ -67,17 +68,17 @@ fun HomeScreen(
     }
 
     LazyColumn(
-        modifier = screenModifier,
+        modifier = screenModifier.readableWidth(),
         contentPadding = PaddingValues(
             start = Spacing.md,
             end = Spacing.md,
             top = Spacing.md,
-            bottom = Spacing.bottomBarClearance
+            bottom = tabBarClearance()
         ),
         verticalArrangement = Arrangement.spacedBy(Spacing.lg)
     ) {
         item {
-            Text(text = "FinLog", style = MaterialTheme.typography.headlineMedium)
+            ScreenTitle("FinLog")
         }
 
         item {
@@ -112,7 +113,7 @@ fun HomeScreen(
 
         item {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                Button(onClick = onAddExpenseClick, modifier = Modifier.fillMaxWidth()) {
+                PrimaryButton(onClick = onAddExpenseClick, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.size(6.dp))
                     Text("Add Expense")
@@ -159,23 +160,22 @@ fun HomeScreen(
         }
 
         item {
-            SectionHeader(
-                title = "Recent",
-                actionLabel = if (state.recentExpenses.isNotEmpty()) "See all" else null,
-                onActionClick = if (state.recentExpenses.isNotEmpty()) onSeeAllTransactionsClick else null
-            )
-        }
-
-        if (state.recentExpenses.isEmpty()) {
-            item {
-                EmptyState(
-                    title = "No expenses yet",
-                    message = "Your spending will appear here once you add your first expense."
+            // Five rows at most, kept together so they read as one list
+            Column {
+                SectionHeader(
+                    title = "Recent",
+                    actionLabel = if (state.recentExpenses.isNotEmpty()) "See all" else null,
+                    onActionClick = if (state.recentExpenses.isNotEmpty()) onSeeAllTransactionsClick else null
                 )
-            }
-        } else {
-            items(state.recentExpenses, key = { it.id }) { expense ->
-                ExpenseRow(expense = expense, onClick = { onExpenseClick(expense.id) })
+                if (state.recentExpenses.isEmpty()) {
+                    EmptyState(
+                        title = "No expenses yet",
+                        message = "Your spending will appear here once you add your first expense."
+                    )
+                }
+                state.recentExpenses.forEach { expense ->
+                    ExpenseRow(expense = expense, onClick = { onExpenseClick(expense.id) })
+                }
             }
         }
     }

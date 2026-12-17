@@ -1,5 +1,6 @@
 package dev.similin.finlog
 
+import kotlinx.coroutines.Dispatchers
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.russhwolf.settings.MapSettings
 import dev.similin.finlog.data.backup.BackupRepository
@@ -61,9 +62,9 @@ class BackupTest {
             FinlogDatabase(it)
         }
         val prefs = AppPreference(MapSettings())
-        val expenses = ExpenseRepository(database)
-        val categories = CategoryRepository(database)
-        val paymentMethods = PaymentMethodRepository(database)
+        val expenses = ExpenseRepository(database, ReceiptPhotos(folder.path), Dispatchers.Unconfined)
+        val categories = CategoryRepository(database, Dispatchers.Unconfined)
+        val paymentMethods = PaymentMethodRepository(database, Dispatchers.Unconfined)
         val photos = ReceiptPhotos(folder.path)
         val backups = BackupRepository(database, prefs, photos, json)
         val driveBackup = DriveBackup(backups, photos, GoogleDriveApis(drive.client(json)), prefs)

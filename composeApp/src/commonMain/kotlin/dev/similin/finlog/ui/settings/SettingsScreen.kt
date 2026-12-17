@@ -16,8 +16,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.FileDownload
@@ -50,12 +50,16 @@ import dev.similin.finlog.data.models.CurrencyInfo
 import dev.similin.finlog.ui.backup.DriveAuthorizer
 import dev.similin.finlog.ui.backup.rememberDriveAuthorizer
 import dev.similin.finlog.ui.components.FilterChip
+import dev.similin.finlog.ui.components.ScreenTitle
+import dev.similin.finlog.ui.components.SwitchIndicator
+import dev.similin.finlog.ui.components.readableWidth
+import dev.similin.finlog.ui.components.tabBarClearance
 import dev.similin.finlog.ui.theme.Spacing
 import dev.similin.finlog.utils.date.asRelativeLabel
 import dev.similin.finlog.utils.date.asTimeOfDay
+import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Instant
 
 @Composable
 fun SettingsScreen(
@@ -80,7 +84,7 @@ fun SettingsScreen(
         SettingsList(viewModel, state, drive, onCategoriesClick, onPaymentMethodsClick, onPeopleClick)
         SnackbarHost(
             hostState = snackbarHostState,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.bottomBarClearance)
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = tabBarClearance())
         )
     }
 
@@ -99,12 +103,12 @@ private fun SettingsList(
     onPeopleClick: () -> Unit
 ) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(start = Spacing.md, end = Spacing.md, top = Spacing.md, bottom = Spacing.bottomBarClearance),
+        modifier = Modifier.fillMaxSize().statusBarsPadding().readableWidth(),
+        contentPadding = PaddingValues(start = Spacing.md, end = Spacing.md, top = Spacing.md, bottom = tabBarClearance()),
         verticalArrangement = Arrangement.spacedBy(Spacing.lg)
     ) {
         item {
-            Text(text = "Settings", style = MaterialTheme.typography.headlineSmall)
+            ScreenTitle("Settings")
         }
 
         item {
@@ -130,7 +134,7 @@ private fun SettingsList(
         }
 
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            Column {
                 Text(text = "Currency", style = MaterialTheme.typography.labelLarge)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     items(CurrencyInfo.supported, key = { it.code }) { entry ->
@@ -141,6 +145,11 @@ private fun SettingsList(
                         )
                     }
                 }
+                Text(
+                    text = "For new expenses. Home and Insights add up this currency only.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 
@@ -207,7 +216,7 @@ private fun SettingsList(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Switch(checked = state.shareUsageData, onCheckedChange = null)
+                    SwitchIndicator(checked = state.shareUsageData)
                 }
                 Text(
                     text = "Your expenses are stored on this device. There is no FinLog account or server." +
@@ -225,7 +234,7 @@ private fun SettingsList(
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
                 Text(text = "About", style = MaterialTheme.typography.labelLarge)
                 Text(
-                    text = "Finlog 1.0.0",
+                    text = "FinLog 1.0.0",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -285,7 +294,7 @@ private fun DriveBackupSection(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Switch(checked = state.driveAutoBackup, onCheckedChange = null)
+            SwitchIndicator(checked = state.driveAutoBackup)
         }
     }
 }

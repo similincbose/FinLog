@@ -66,6 +66,8 @@ class SettingsViewModel(
         analytics.setUserProperty(UserProperties.THEME, prefs.themeMode.lowercase())
         analytics.setUserProperty(UserProperties.CURRENCY, prefs.currencyCode)
         analytics.setUserProperty(UserProperties.DRIVE_AUTO_BACKUP, onOff(prefs.driveAutoBackup))
+        // For the same reason this runs once each time the app is opened
+        viewModelScope.launch { runCatching { expenseRepository.removeUnusedPhotos() } }
         viewModelScope.launch {
             analytics.setUserProperty(UserProperties.EXPENSE_COUNT, UserProperties.expenseCount(backups.expenseCount()))
         }

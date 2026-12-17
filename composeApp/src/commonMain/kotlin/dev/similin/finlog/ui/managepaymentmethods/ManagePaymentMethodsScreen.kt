@@ -3,7 +3,6 @@ package dev.similin.finlog.ui.managepaymentmethods
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,6 +35,7 @@ import androidx.compose.ui.Modifier
 import dev.similin.finlog.data.models.DefaultPaymentMethods
 import dev.similin.finlog.data.models.PaymentMethod
 import dev.similin.finlog.ui.components.EmptyState
+import dev.similin.finlog.ui.components.readableWidth
 import dev.similin.finlog.ui.theme.Spacing
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -85,9 +85,8 @@ fun ManagePaymentMethodsScreen(
         }
 
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+            modifier = Modifier.fillMaxSize().padding(padding).readableWidth(),
+            contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.sm)
         ) {
             items(state.paymentMethods, key = { it.id }) { method ->
                 val isFallback = method.name == DefaultPaymentMethods.FALLBACK_NAME
@@ -95,7 +94,7 @@ fun ManagePaymentMethodsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { viewModel.openEditEditor(method) }
-                        .padding(vertical = Spacing.sm),
+                        .padding(vertical = Spacing.xxs),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -114,7 +113,7 @@ fun ManagePaymentMethodsScreen(
                             tint = if (isFallback) {
                                 MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
                             } else {
-                                MaterialTheme.colorScheme.error
+                                MaterialTheme.colorScheme.onSurfaceVariant
                             }
                         )
                     }
@@ -128,22 +127,15 @@ fun ManagePaymentMethodsScreen(
             onDismissRequest = viewModel::closeEditor,
             title = { Text(if (state.editorId != null) "Edit payment method" else "Add payment method") },
             text = {
-                Column {
-                    OutlinedTextField(
-                        value = state.editorName,
-                        onValueChange = viewModel::onEditorNameChange,
-                        label = { Text("Name") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    if (state.editorNameError != null) {
-                        Text(
-                            text = state.editorNameError.orEmpty(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
+                OutlinedTextField(
+                    value = state.editorName,
+                    onValueChange = viewModel::onEditorNameChange,
+                    label = { Text("Name") },
+                    isError = state.editorNameError != null,
+                    supportingText = state.editorNameError?.let { message -> { Text(message) } },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
             },
             confirmButton = {
                 TextButton(onClick = viewModel::saveEditor) { Text("Save") }

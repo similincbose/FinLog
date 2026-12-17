@@ -42,16 +42,14 @@ class PeopleViewModel(
     fun load() {
         viewModelScope.launch {
             val balances = peopleRepository.getBalances().groupBy { it.person.id }
-            uiState.value = uiState.value.copy(
-                isLoading = false,
-                people = peopleRepository.getAll().map { PersonBalances(it, balances[it.id].orEmpty()) },
-                settlements = peopleRepository.getSettlements()
-            )
+            val people = peopleRepository.getAll().map { PersonBalances(it, balances[it.id].orEmpty()) }
+            val settlements = peopleRepository.getSettlements()
+            uiState.value = uiState.value.copy(isLoading = false, people = people, settlements = settlements)
         }
     }
 
     /** Adds a person, or renames [id]. Returns why it can't be done, or null. */
-    fun saveName(id: Long?, name: String): String? {
+    suspend fun saveName(id: Long?, name: String): String? {
         val error = peopleRepository.saveName(id, name)
         if (error == null) {
             analytics.log(Events.PERSON_CHANGED, Params.ACTION to if (id == null) Actions.ADDED else Actions.EDITED)

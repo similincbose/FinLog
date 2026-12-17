@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -18,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import dev.similin.finlog.ui.theme.Spacing
 
 /**
@@ -66,7 +64,7 @@ fun EmptyState(
                 modifier = Modifier.padding(top = Spacing.sm),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
             ) {
-                Button(onClick = onPrimaryAction) {
+                PrimaryButton(onClick = onPrimaryAction) {
                     Text(primaryActionLabel)
                 }
                 if (secondaryActionLabel != null && onSecondaryAction != null) {

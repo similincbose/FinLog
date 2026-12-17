@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import dev.similin.finlog.ui.main.MainScreen
 import dev.similin.finlog.ui.settings.SettingsViewModel
 import dev.similin.finlog.ui.theme.FinlogTheme
+import dev.similin.finlog.ui.theme.SystemBarIcons
 import dev.similin.finlog.ui.theme.shouldUseDarkTheme
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -21,6 +22,8 @@ fun App() {
     val settingsState by settingsViewModel.uiState
 
     val isDark = shouldUseDarkTheme(settingsState.themeMode)
+
+    SystemBarIcons(isDark)
 
     FinlogTheme(darkTheme = isDark) {
         MainScreen(settingsViewModel = settingsViewModel, isDark = isDark)

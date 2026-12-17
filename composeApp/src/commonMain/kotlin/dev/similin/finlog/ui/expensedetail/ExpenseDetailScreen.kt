@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
@@ -33,11 +31,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.similin.finlog.data.models.BillDebt
 import dev.similin.finlog.data.models.Money
 import dev.similin.finlog.data.models.formatQuantity
 import dev.similin.finlog.ui.components.CategoryIcon
+import dev.similin.finlog.ui.components.OneLineText
+import dev.similin.finlog.ui.components.SectionHeader
+import dev.similin.finlog.ui.components.formContent
 import dev.similin.finlog.ui.theme.MoneyDisplayStyle
 import dev.similin.finlog.ui.theme.Spacing
 import dev.similin.finlog.utils.date.asDayMonthYear
@@ -93,11 +96,7 @@ fun ExpenseDetailScreen(
         }
 
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(Spacing.md),
+            modifier = Modifier.formContent(padding),
             verticalArrangement = Arrangement.spacedBy(Spacing.lg)
         ) {
             Column(
@@ -108,11 +107,14 @@ fun ExpenseDetailScreen(
                 CategoryIcon(category = expense.category, size = 56.dp)
                 Text(
                     text = expense.merchant?.takeIf { it.isNotBlank() } ?: expense.category.name,
-                    style = MaterialTheme.typography.titleLarge
+                    style = MaterialTheme.typography.titleLarge,
+                    textAlign = TextAlign.Center
                 )
-                Text(
+                OneLineText(
                     text = MoneyFormatter.format(expense.amount),
-                    style = MoneyDisplayStyle
+                    style = MoneyDisplayStyle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    minSize = 24.sp
                 )
             }
 
@@ -141,7 +143,7 @@ fun ExpenseDetailScreen(
             if (expense.split != null || state.debts.isNotEmpty()) {
                 HorizontalDivider()
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    Text(text = "Split", style = MaterialTheme.typography.titleMedium)
+                    SectionHeader("Split")
                     expense.split?.let { split ->
                         DetailRow(label = "Paid by", value = split.paidBy?.name ?: "You")
                         DetailRow(label = "Your share", value = MoneyFormatter.format(split.myShare))
@@ -156,7 +158,7 @@ fun ExpenseDetailScreen(
             if (expense.lineItems.isNotEmpty()) {
                 HorizontalDivider()
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                    Text(text = "Items", style = MaterialTheme.typography.titleMedium)
+                    SectionHeader("Items")
                     expense.lineItems.forEach { item ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -276,9 +278,9 @@ private fun describeDebt(name: String, amount: Money): String {
 private fun DetailRow(label: String, value: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
         Text(text = label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(text = value, style = MaterialTheme.typography.bodyMedium)
+        Text(text = value, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
     }
 }

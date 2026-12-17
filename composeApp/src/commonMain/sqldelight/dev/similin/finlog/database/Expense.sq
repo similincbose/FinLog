@@ -140,10 +140,11 @@ LEFT JOIN person AS payer ON payer.id = expense.paid_by_person_id
 WHERE expense.id = ?;
 
 -- Totals count what you spent: your share of a split expense, all of any other.
+-- Each is for one currency, since amounts in different ones can't be added up.
 selectTotalBetween:
 SELECT COALESCE(SUM(COALESCE(my_share_minor_units, amount_minor_units)), 0)
 FROM expense
-WHERE expense_date >= :dateFrom AND expense_date <= :dateTo;
+WHERE currency_code = :currencyCode AND expense_date >= :dateFrom AND expense_date <= :dateTo;
 
 selectLargestBetween:
 SELECT
@@ -178,19 +179,19 @@ FROM expense
 JOIN category ON category.id = expense.category_id
 JOIN payment_method ON payment_method.id = expense.payment_method_id
 LEFT JOIN person AS payer ON payer.id = expense.paid_by_person_id
-WHERE expense.expense_date >= :dateFrom AND expense.expense_date <= :dateTo
+WHERE expense.currency_code = :currencyCode AND expense.expense_date >= :dateFrom AND expense.expense_date <= :dateTo
 ORDER BY COALESCE(expense.my_share_minor_units, expense.amount_minor_units) DESC
 LIMIT 1;
 
 selectCountBetween:
 SELECT COUNT(*)
 FROM expense
-WHERE expense_date >= :dateFrom AND expense_date <= :dateTo;
+WHERE currency_code = :currencyCode AND expense_date >= :dateFrom AND expense_date <= :dateTo;
 
 selectCategoryTotalsBetween:
 SELECT category_id, SUM(COALESCE(my_share_minor_units, amount_minor_units)) AS total
 FROM expense
-WHERE expense_date >= :dateFrom AND expense_date <= :dateTo
+WHERE currency_code = :currencyCode AND expense_date >= :dateFrom AND expense_date <= :dateTo
 GROUP BY category_id
 ORDER BY total DESC;
 
@@ -198,12 +199,13 @@ ORDER BY total DESC;
 selectMonthlyTotals:
 SELECT SUBSTR(expense_date, 1, 7) AS month, SUM(COALESCE(my_share_minor_units, amount_minor_units)) AS total
 FROM expense
+WHERE currency_code = :currencyCode
 GROUP BY SUBSTR(expense_date, 1, 7);
 
 selectDailyTotalsBetween:
 SELECT expense_date, SUM(COALESCE(my_share_minor_units, amount_minor_units)) AS total
 FROM expense
-WHERE expense_date >= :dateFrom AND expense_date <= :dateTo
+WHERE currency_code = :currencyCode AND expense_date >= :dateFrom AND expense_date <= :dateTo
 GROUP BY expense_date;
 
 insert:
@@ -233,6 +235,9 @@ UPDATE expense SET
     paid_by_person_id = ?,
     my_share_minor_units = ?
 WHERE id = ?;
+
+selectPhotoPaths:
+SELECT receipt_image_path FROM expense WHERE receipt_image_path IS NOT NULL;
 
 deleteById:
 DELETE FROM expense WHERE id = ?;

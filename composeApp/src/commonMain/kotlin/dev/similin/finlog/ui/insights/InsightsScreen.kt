@@ -1,18 +1,6 @@
 package dev.similin.finlog.ui.insights
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.ui.semantics.Role
-import dev.similin.finlog.data.models.Money
-import dev.similin.finlog.utils.date.asMonthYear
-import dev.similin.finlog.utils.date.asShortMonth
-import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.minus
-import kotlin.math.abs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,9 +9,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -40,16 +32,29 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.similin.finlog.data.models.Money
 import dev.similin.finlog.ui.components.EmptyState
 import dev.similin.finlog.ui.components.HeroSummaryCard
 import dev.similin.finlog.ui.components.OneLineText
+import dev.similin.finlog.ui.components.ScreenTitle
 import dev.similin.finlog.ui.components.StatTile
+import dev.similin.finlog.ui.components.readableWidth
+import dev.similin.finlog.ui.components.tabBarClearance
 import dev.similin.finlog.ui.theme.Shapes
 import dev.similin.finlog.ui.theme.Spacing
-import dev.similin.finlog.utils.parseHexColor
+import dev.similin.finlog.utils.date.asMonthYear
+import dev.similin.finlog.utils.date.asShortMonth
 import dev.similin.finlog.utils.money.MoneyFormatter
+import dev.similin.finlog.utils.parseHexColor
+import kotlin.math.abs
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 
 @Composable
 fun InsightsScreen(
@@ -67,12 +72,12 @@ fun InsightsScreen(
     }
 
     LazyColumn(
-        modifier = screenModifier,
-        contentPadding = PaddingValues(start = Spacing.md, end = Spacing.md, top = Spacing.md, bottom = Spacing.bottomBarClearance),
+        modifier = screenModifier.readableWidth(),
+        contentPadding = PaddingValues(start = Spacing.md, end = Spacing.md, top = Spacing.md, bottom = tabBarClearance()),
         verticalArrangement = Arrangement.spacedBy(Spacing.lg)
     ) {
         item {
-            Text(text = "Insights", style = MaterialTheme.typography.headlineSmall)
+            ScreenTitle("Insights")
         }
 
         item {
@@ -127,7 +132,7 @@ fun InsightsScreen(
 
         item {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
-                Text(text = "By category", style = MaterialTheme.typography.titleMedium)
+                Text(text = "By category", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 state.previousLabel?.takeIf { state.categoryBreakdown.isNotEmpty() }?.let { previous ->
                     Text(
                         text = "Compared with ${if (previous.startsWith("you")) "what $previous" else previous}",
@@ -146,7 +151,7 @@ fun InsightsScreen(
                 )
             }
         } else {
-            items(state.categoryBreakdown, key = { it.category.id }) { entry ->
+            items(state.categoryBreakdown, key = { it.category.id }, contentType = { "category" }) { entry ->
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),

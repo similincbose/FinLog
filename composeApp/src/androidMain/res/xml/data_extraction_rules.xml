@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and newer -->
+<data-extraction-rules>
+    <!-- Nothing goes into Android's own cloud backup. Google Drive backup is the user's choice, in Settings. -->
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="device_file" path="." />
+        <exclude domain="device_database" path="." />
+        <exclude domain="device_sharedpref" path="." />
+    </cloud-backup>
+    <!-- Setting up a new phone from this one copies the expenses straight across, without the cloud -->
+    <device-transfer>
+        <include domain="database" path="finlog.db" />
+        <include domain="file" path="receipts/" />
+        <include domain="sharedpref" path="finlog_prefs.xml" />
+    </device-transfer>
+</data-extraction-rules>

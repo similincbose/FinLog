@@ -47,6 +47,8 @@ class AddExpenseViewModel(
     data class AddExpenseUiState(
         val isLoading: Boolean = true,
         val isEditMode: Boolean = false,
+        /** An existing expense keeps the currency it was paid in, whatever the app is set to now. */
+        val currencyCode: String,
         val categories: List<Category> = emptyList(),
         val paymentMethods: List<PaymentMethod> = emptyList(),
         val amountText: String = "",
@@ -62,7 +64,7 @@ class AddExpenseViewModel(
         val savedExpenseId: Long? = null
     )
 
-    var uiState = mutableStateOf(AddExpenseUiState(isEditMode = expenseId != null))
+    var uiState = mutableStateOf(AddExpenseUiState(isEditMode = expenseId != null, currencyCode = prefs.currencyCode))
         private set
 
     /** The expense being edited, whose receipt details this form doesn't show but must keep. */
@@ -87,6 +89,7 @@ class AddExpenseViewModel(
                 AddExpenseUiState(
                     isLoading = false,
                     isEditMode = true,
+                    currencyCode = existing.amount.currencyCode,
                     categories = categories,
                     paymentMethods = paymentMethods,
                     amountText = MoneyFormatter.formatForInput(existing.amount),
@@ -101,6 +104,7 @@ class AddExpenseViewModel(
                 AddExpenseUiState(
                     isLoading = false,
                     isEditMode = false,
+                    currencyCode = prefs.currencyCode,
                     categories = categories,
                     paymentMethods = paymentMethods,
                     selectedCategoryId = categories.firstOrNull()?.id,
@@ -140,7 +144,7 @@ class AddExpenseViewModel(
     }
 
     /** Returns why the name can't be used, or null once the person is added and sharing this expense. */
-    fun addPerson(name: String): String? {
+    suspend fun addPerson(name: String): String? {
         peopleRepository.addIfNew(name)?.let { return it }
         onSplitChange(uiState.value.split.withPersonNamed(name, peopleRepository.getAll()))
         return null
@@ -148,8 +152,8 @@ class AddExpenseViewModel(
 
     fun save() {
         val state = uiState.value
-        val currency = prefs.currencyCode
-        val amount = Money.fromInput(state.amountText, currency)
+        if (state.isSaving || state.savedExpenseId != null) return
+        val amount = Money.fromInput(state.amountText, state.currencyCode)
 
         if (amount == null || amount.isZero) {
             analytics.log(Events.EXPENSE_REJECTED, Params.FIELD to "amount", Params.SOURCE to Sources.MANUAL)

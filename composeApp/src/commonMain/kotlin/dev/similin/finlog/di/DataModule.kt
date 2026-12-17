@@ -24,7 +24,7 @@ val dataModule = module {
 
     single { PaymentMethodRepository(database = get()) }
 
-    single { ExpenseRepository(database = get()) }
+    single { ExpenseRepository(database = get(), photos = get()) }
 
     single { PeopleRepository(database = get()) }
 

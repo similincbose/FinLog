@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
+import dev.similin.finlog.data.backup.ReceiptPhotos
 import dev.similin.finlog.data.local.preference.AppPreference
 import dev.similin.finlog.data.models.Category
 import dev.similin.finlog.data.models.ExpenseInput
@@ -47,6 +48,7 @@ class ReceiptReviewViewModel(
     private val paymentMethodRepository: PaymentMethodRepository,
     private val peopleRepository: PeopleRepository,
     private val prefs: AppPreference,
+    private val photos: ReceiptPhotos,
     private val analytics: Analytics = NoAnalytics
 ) : ViewModel() {
 
@@ -210,14 +212,23 @@ class ReceiptReviewViewModel(
     }
 
     /** Returns why the name can't be used, or null once the person is added and sharing this expense. */
-    fun addPerson(name: String): String? {
+    suspend fun addPerson(name: String): String? {
         peopleRepository.addIfNew(name)?.let { return it }
         onSplitChange(uiState.value.split.withPersonNamed(name, peopleRepository.getAll()))
         return null
     }
 
+    /** Leaving without saving abandons the scan, so its photo goes too. */
+    override fun onCleared() {
+        val state = uiState.value
+        if (state.imagePath.isNotEmpty() && !state.isSaving && state.savedExpenseId == null) {
+            runCatching { photos.delete(state.imagePath) }
+        }
+    }
+
     fun save() {
         val state = uiState.value
+        if (state.isSaving || state.savedExpenseId != null) return
         val currency = prefs.currencyCode
         val amount = Money.fromInput(state.amountText, currency)
 

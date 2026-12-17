@@ -31,7 +31,8 @@ fun CategoryIcon(
     ) {
         Icon(
             imageVector = CategoryIcons.iconFor(category.iconKey),
-            contentDescription = category.name,
+            // Always beside the category's or expense's name
+            contentDescription = null,
             tint = tint,
             modifier = Modifier.size(size * 0.5f)
         )
