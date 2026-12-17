@@ -25,6 +25,8 @@ data class Money(val minorUnits: Long, val currencyCode: String) : Comparable<Mo
     val isZero: Boolean get() = minorUnits == 0L
     val isNegative: Boolean get() = minorUnits < 0L
 
+    fun absolute(): Money = if (isNegative) Money(-minorUnits, currencyCode) else this
+
     companion object {
         fun zero(currencyCode: String) = Money(0L, currencyCode)
 

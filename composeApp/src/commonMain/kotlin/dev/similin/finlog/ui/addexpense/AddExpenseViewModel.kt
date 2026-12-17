@@ -10,12 +10,17 @@ import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 import dev.similin.finlog.data.local.preference.AppPreference
 import dev.similin.finlog.data.models.Category
+import dev.similin.finlog.data.models.Expense
 import dev.similin.finlog.data.models.ExpenseInput
+import dev.similin.finlog.data.models.LineItemInput
 import dev.similin.finlog.data.models.Money
 import dev.similin.finlog.data.models.PaymentMethod
+import dev.similin.finlog.data.models.SplitDraft
+import dev.similin.finlog.data.models.SplitResult
 import dev.similin.finlog.data.repo.CategoryRepository
 import dev.similin.finlog.data.repo.ExpenseRepository
 import dev.similin.finlog.data.repo.PaymentMethodRepository
+import dev.similin.finlog.data.repo.PeopleRepository
 import dev.similin.finlog.utils.money.MoneyFormatter
 
 /**
@@ -28,6 +33,7 @@ class AddExpenseViewModel(
     private val expenseRepository: ExpenseRepository,
     private val categoryRepository: CategoryRepository,
     private val paymentMethodRepository: PaymentMethodRepository,
+    private val peopleRepository: PeopleRepository,
     private val prefs: AppPreference
 ) : ViewModel() {
 
@@ -44,11 +50,16 @@ class AddExpenseViewModel(
         val notes: String = "",
         val isSaving: Boolean = false,
         val amountError: String? = null,
+        val split: SplitDraft = SplitDraft(),
+        val splitError: String? = null,
         val savedExpenseId: Long? = null
     )
 
     var uiState = mutableStateOf(AddExpenseUiState(isEditMode = expenseId != null))
         private set
+
+    /** The expense being edited, whose receipt details this form doesn't show but must keep. */
+    private var original: Expense? = null
 
     init {
         load()
@@ -61,7 +72,9 @@ class AddExpenseViewModel(
 
             val categories = categoryRepository.getAll()
             val paymentMethods = paymentMethodRepository.getAll()
+            val people = peopleRepository.getAll()
             val existing = expenseId?.let { expenseRepository.getById(it) }
+            original = existing
 
             uiState.value = if (existing != null) {
                 AddExpenseUiState(
@@ -74,7 +87,8 @@ class AddExpenseViewModel(
                     selectedPaymentMethodId = existing.paymentMethod.id,
                     merchant = existing.merchant.orEmpty(),
                     date = existing.date,
-                    notes = existing.notes.orEmpty()
+                    notes = existing.notes.orEmpty(),
+                    split = SplitDraft.from(existing.split, existing.amount, people)
                 )
             } else {
                 AddExpenseUiState(
@@ -83,7 +97,8 @@ class AddExpenseViewModel(
                     categories = categories,
                     paymentMethods = paymentMethods,
                     selectedCategoryId = categories.firstOrNull()?.id,
-                    selectedPaymentMethodId = paymentMethods.firstOrNull()?.id
+                    selectedPaymentMethodId = paymentMethods.firstOrNull()?.id,
+                    split = SplitDraft(people)
                 )
             }
         }
@@ -113,6 +128,17 @@ class AddExpenseViewModel(
         uiState.value = uiState.value.copy(notes = value)
     }
 
+    fun onSplitChange(draft: SplitDraft) {
+        uiState.value = uiState.value.copy(split = draft, splitError = null)
+    }
+
+    /** Returns why the name can't be used, or null once the person is added and sharing this expense. */
+    fun addPerson(name: String): String? {
+        peopleRepository.addIfNew(name)?.let { return it }
+        onSplitChange(uiState.value.split.withPersonNamed(name, peopleRepository.getAll()))
+        return null
+    }
+
     fun save() {
         val state = uiState.value
         val currency = prefs.currencyCode
@@ -125,6 +151,14 @@ class AddExpenseViewModel(
         val categoryId = state.selectedCategoryId
         val paymentMethodId = state.selectedPaymentMethodId
         if (categoryId == null || paymentMethodId == null) return
+        val split = when (val result = state.split.resolve(amount)) {
+            SplitResult.NotSplit -> null
+            is SplitResult.Valid -> result.input
+            is SplitResult.Invalid -> {
+                uiState.value = state.copy(splitError = result.message)
+                return
+            }
+        }
 
         uiState.value = state.copy(isSaving = true)
 
@@ -135,7 +169,16 @@ class AddExpenseViewModel(
                 paymentMethodId = paymentMethodId,
                 merchant = state.merchant,
                 notes = state.notes,
-                date = state.date
+                date = state.date,
+                receiptImagePath = original?.receiptImagePath,
+                subtotal = original?.subtotal,
+                tax = original?.tax,
+                discount = original?.discount,
+                receiptNumber = original?.receiptNumber,
+                lineItems = original?.lineItems.orEmpty().map {
+                    LineItemInput(name = it.name, quantity = it.quantity, unitPrice = it.unitPrice, total = it.total)
+                },
+                split = split
             )
 
             val id = if (expenseId != null) {

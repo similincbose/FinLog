@@ -15,11 +15,13 @@ import dev.similin.finlog.data.models.Money
 import dev.similin.finlog.data.repo.CategoryRepository
 import dev.similin.finlog.data.repo.ExpenseRepository
 import dev.similin.finlog.data.repo.PaymentMethodRepository
+import dev.similin.finlog.data.repo.PeopleRepository
 
 class HomeViewModel(
     private val expenseRepository: ExpenseRepository,
     private val categoryRepository: CategoryRepository,
     private val paymentMethodRepository: PaymentMethodRepository,
+    private val peopleRepository: PeopleRepository,
     val prefs: AppPreference
 ) : ViewModel() {
 
@@ -27,13 +29,17 @@ class HomeViewModel(
         private const val RECENT_EXPENSE_COUNT = 5L
     }
 
+    /** Unsettled splits in the app's currency. Null until there is someone to split with. */
+    data class SplitSummary(val owedToYou: Money, val youOwe: Money)
+
     data class HomeUiState(
         val isLoading: Boolean = true,
         val monthTotal: Money = Money.zero("INR"),
         val todayTotal: Money = Money.zero("INR"),
         val transactionCountThisMonth: Long = 0,
         val topCategory: Category? = null,
-        val recentExpenses: List<Expense> = emptyList()
+        val recentExpenses: List<Expense> = emptyList(),
+        val splits: SplitSummary? = null
     )
 
     var uiState = mutableStateOf(HomeUiState())
@@ -69,8 +75,21 @@ class HomeViewModel(
                 todayTotal = todayTotal,
                 transactionCountThisMonth = transactionCount,
                 topCategory = topCategory,
-                recentExpenses = recent
+                recentExpenses = recent,
+                splits = loadSplits(currency)
             )
         }
+    }
+
+    private suspend fun loadSplits(currency: String): SplitSummary? {
+        if (peopleRepository.getAll().isEmpty()) return null
+        val (owing, owed) = peopleRepository.getBalances().map { it.amount }
+            .filter { it.currencyCode == currency }
+            .partition { it.isNegative }
+        val zero = Money.zero(currency)
+        return SplitSummary(
+            owedToYou = owed.fold(zero, Money::plus),
+            youOwe = owing.fold(zero) { total, balance -> total + balance.absolute() }
+        )
     }
 }

@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -36,6 +37,7 @@ import androidx.navigation.navArgument
 import androidx.savedstate.read
 import dev.similin.finlog.ui.addexpense.AddExpenseScreen
 import dev.similin.finlog.ui.addexpense.AddExpenseViewModel
+import dev.similin.finlog.ui.backup.DriveAutoBackup
 import dev.similin.finlog.ui.categoryeditor.CategoryEditorScreen
 import dev.similin.finlog.ui.categoryeditor.CategoryEditorViewModel
 import dev.similin.finlog.ui.components.GlassSurface
@@ -49,12 +51,16 @@ import dev.similin.finlog.ui.managecategories.ManageCategoriesScreen
 import dev.similin.finlog.ui.managecategories.ManageCategoriesViewModel
 import dev.similin.finlog.ui.managepaymentmethods.ManagePaymentMethodsScreen
 import dev.similin.finlog.ui.managepaymentmethods.ManagePaymentMethodsViewModel
+import dev.similin.finlog.ui.people.PeopleScreen
+import dev.similin.finlog.ui.people.PeopleViewModel
 import dev.similin.finlog.ui.receiptreview.ReceiptReviewScreen
 import dev.similin.finlog.ui.receiptreview.ReceiptReviewViewModel
 import dev.similin.finlog.ui.receiptscan.ScanReceiptScreen
 import dev.similin.finlog.ui.receiptscan.ScanReceiptViewModel
 import dev.similin.finlog.ui.settings.SettingsScreen
 import dev.similin.finlog.ui.settings.SettingsViewModel
+import dev.similin.finlog.ui.statement.ImportStatementScreen
+import dev.similin.finlog.ui.statement.ImportStatementViewModel
 import dev.similin.finlog.ui.transactions.TransactionsScreen
 import dev.similin.finlog.ui.transactions.TransactionsViewModel
 import org.koin.compose.viewmodel.koinViewModel
@@ -71,6 +77,8 @@ fun MainScreen(
     val currentRoute = backStackEntry?.destination?.route ?: FinlogRoutes.HOME
 
     val isTabRoute = FinlogTab.entries.any { it.route == currentRoute }
+
+    DriveAutoBackup(onBackedUp = settingsViewModel::refreshLastBackup)
 
     Scaffold(
         modifier = modifier,
@@ -103,6 +111,7 @@ fun MainScreen(
         ) {
             composable(FinlogRoutes.HOME) {
                 val viewModel = koinViewModel<HomeViewModel>()
+                ReloadOnReturn(viewModel::load)
                 HomeScreen(
                     viewModel = viewModel,
                     onAddExpenseClick = { navController.navigate(FinlogRoutes.ADD_EXPENSE) },
@@ -113,12 +122,14 @@ fun MainScreen(
                             launchSingleTop = true
                         }
                     },
-                    onExpenseClick = { id -> navController.navigate(FinlogRoutes.expenseDetail(id)) }
+                    onExpenseClick = { id -> navController.navigate(FinlogRoutes.expenseDetail(id)) },
+                    onBalancesClick = { navController.navigate(FinlogRoutes.PEOPLE) }
                 )
             }
 
             composable(FinlogRoutes.TRANSACTIONS) {
                 val viewModel = koinViewModel<TransactionsViewModel>()
+                ReloadOnReturn(viewModel::load)
                 TransactionsScreen(
                     viewModel = viewModel,
                     onExpenseClick = { id -> navController.navigate(FinlogRoutes.expenseDetail(id)) }
@@ -127,6 +138,7 @@ fun MainScreen(
 
             composable(FinlogRoutes.INSIGHTS) {
                 val viewModel = koinViewModel<InsightsViewModel>()
+                ReloadOnReturn(viewModel::load)
                 InsightsScreen(viewModel = viewModel)
             }
 
@@ -134,7 +146,9 @@ fun MainScreen(
                 SettingsScreen(
                     viewModel = settingsViewModel,
                     onCategoriesClick = { navController.navigate(FinlogRoutes.CATEGORIES) },
-                    onPaymentMethodsClick = { navController.navigate(FinlogRoutes.PAYMENT_METHODS) }
+                    onPaymentMethodsClick = { navController.navigate(FinlogRoutes.PAYMENT_METHODS) },
+                    onPeopleClick = { navController.navigate(FinlogRoutes.PEOPLE) },
+                    onImportStatementClick = { navController.navigate(FinlogRoutes.IMPORT_STATEMENT) }
                 )
             }
 
@@ -178,6 +192,19 @@ fun MainScreen(
                 )
             }
 
+            composable(FinlogRoutes.PEOPLE) {
+                val viewModel = koinViewModel<PeopleViewModel>()
+                ReloadOnReturn(viewModel::load)
+                PeopleScreen(viewModel = viewModel, onBackClick = { navController.popBackStack() })
+            }
+
+            composable(FinlogRoutes.IMPORT_STATEMENT) {
+                ImportStatementScreen(
+                    viewModel = koinViewModel<ImportStatementViewModel>(),
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+
             composable(FinlogRoutes.ADD_EXPENSE) {
                 val viewModel = koinViewModel<AddExpenseViewModel> { parametersOf(null) }
                 val settingsState by settingsViewModel.uiState
@@ -210,6 +237,7 @@ fun MainScreen(
             ) { entry ->
                 val expenseId = entry.arguments?.read { getLong("expenseId") } ?: return@composable
                 val viewModel = koinViewModel<ExpenseDetailViewModel> { parametersOf(expenseId) }
+                ReloadOnReturn(viewModel::load)
                 ExpenseDetailScreen(
                     viewModel = viewModel,
                     onBackClick = { navController.popBackStack() },
@@ -252,6 +280,18 @@ fun MainScreen(
                 )
             }
         }
+    }
+}
+
+/**
+ * The tabs' view models outlive a visit to another screen, so what they loaded
+ * goes stale when an expense is added there or a backup is restored.
+ */
+@Composable
+private fun ReloadOnReturn(load: () -> Unit) {
+    LifecycleResumeEffect(Unit) {
+        load()
+        onPauseOrDispose { }
     }
 }
 

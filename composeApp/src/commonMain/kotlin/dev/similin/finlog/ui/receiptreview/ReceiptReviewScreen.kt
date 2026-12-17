@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -40,11 +41,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.similin.finlog.data.models.ReceiptField
 import dev.similin.finlog.ui.components.CategoryIcon
 import dev.similin.finlog.ui.components.FilterChip
 import dev.similin.finlog.ui.components.MoneyInput
+import dev.similin.finlog.ui.components.SplitSection
 import dev.similin.finlog.ui.theme.Spacing
 import dev.similin.finlog.utils.date.asDayMonthYear
 import dev.similin.finlog.utils.date.toEpochMillisUtc
@@ -218,30 +221,57 @@ fun ReceiptReviewScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     state.lineItems.forEachIndexed { index, item ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(top = Spacing.xs),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.xxs)
                         ) {
-                            OutlinedTextField(
-                                value = item.name,
-                                onValueChange = { viewModel.onLineItemNameChange(index, it) },
-                                singleLine = true,
-                                modifier = Modifier.weight(1f)
-                            )
-                            OutlinedTextField(
-                                value = item.totalText,
-                                onValueChange = { viewModel.onLineItemTotalChange(index, it) },
-                                singleLine = true,
-                                modifier = Modifier.weight(0.6f)
-                            )
-                            IconButton(onClick = { viewModel.onRemoveLineItem(index) }) {
-                                Icon(Icons.Filled.Close, contentDescription = "Remove item")
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                OutlinedTextField(
+                                    value = item.name,
+                                    onValueChange = { viewModel.onLineItemNameChange(index, it) },
+                                    label = { Text("Item") },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                IconButton(onClick = { viewModel.onRemoveLineItem(index) }) {
+                                    Icon(Icons.Filled.Close, contentDescription = "Remove ${item.name}")
+                                }
+                            }
+                            Row(
+                                // Lines up with the name, which shares its row with the remove button
+                                modifier = Modifier.padding(end = 48.dp),
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                            ) {
+                                OutlinedTextField(
+                                    value = item.quantityText,
+                                    onValueChange = { viewModel.onLineItemQuantityChange(index, it) },
+                                    label = { Text("Qty") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    singleLine = true,
+                                    modifier = Modifier.weight(0.5f)
+                                )
+                                OutlinedTextField(
+                                    value = item.totalText,
+                                    onValueChange = { viewModel.onLineItemTotalChange(index, it) },
+                                    label = { Text("Amount") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
                         }
                     }
                 }
             }
+
+            SplitSection(
+                draft = state.split,
+                amountText = state.amountText,
+                currencyCode = currencyCode,
+                error = state.splitError,
+                onChange = viewModel::onSplitChange,
+                onAddPerson = viewModel::addPerson
+            )
 
             Button(
                 onClick = viewModel::save,

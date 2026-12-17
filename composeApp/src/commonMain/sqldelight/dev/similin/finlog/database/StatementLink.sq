@@ -1,0 +1,18 @@
+-- Which expense a statement row was recorded as, so importing it again adds nothing.
+CREATE TABLE statement_link (
+    row_key TEXT NOT NULL PRIMARY KEY,
+    expense_id INTEGER NOT NULL REFERENCES expense(id)
+);
+CREATE INDEX statement_link_expense_index ON statement_link(expense_id);
+
+selectAll:
+SELECT * FROM statement_link;
+
+insert:
+INSERT OR REPLACE INTO statement_link (row_key, expense_id) VALUES (?, ?);
+
+deleteByExpenseId:
+DELETE FROM statement_link WHERE expense_id = ?;
+
+deleteAll:
+DELETE FROM statement_link;

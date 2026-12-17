@@ -1,0 +1,3 @@
+-- Version 2 to 3: settling a single bill, not only a whole balance.
+ALTER TABLE settlement ADD COLUMN expense_id INTEGER REFERENCES expense(id);
+CREATE INDEX settlement_expense_index ON settlement(expense_id);

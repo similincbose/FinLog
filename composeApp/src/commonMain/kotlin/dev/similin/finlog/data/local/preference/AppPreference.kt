@@ -10,6 +10,9 @@ class AppPreference(private val settings: Settings) {
         const val CURRENCY_CODE = "CURRENCY_CODE"
         const val FIRST_TIME_LAUNCH = "FIRST_TIME_LAUNCH"
 
+        const val DRIVE_AUTO_BACKUP = "DRIVE_AUTO_BACKUP"
+        const val DRIVE_LAST_BACKUP = "DRIVE_LAST_BACKUP"
+
         const val THEME_SYSTEM = "SYSTEM"
         const val THEME_LIGHT = "LIGHT"
         const val THEME_DARK = "DARK"
@@ -32,4 +35,14 @@ class AppPreference(private val settings: Settings) {
     var firstTimeLaunch: Boolean
         get() = settings.getBoolean(FIRST_TIME_LAUNCH, true)
         set(value) = settings.putBoolean(FIRST_TIME_LAUNCH, value)
+
+    /** Back up to Google Drive once a day when the app opens, if access was granted before. */
+    var driveAutoBackup: Boolean
+        get() = settings.getBoolean(DRIVE_AUTO_BACKUP, false)
+        set(value) = settings.putBoolean(DRIVE_AUTO_BACKUP, value)
+
+    /** When the last Drive backup finished, epoch millis; 0 when never. */
+    var lastDriveBackupMillis: Long
+        get() = settings.getLong(DRIVE_LAST_BACKUP, 0L)
+        set(value) = settings.putLong(DRIVE_LAST_BACKUP, value)
 }

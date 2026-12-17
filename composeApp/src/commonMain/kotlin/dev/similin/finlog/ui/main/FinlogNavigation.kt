@@ -26,6 +26,8 @@ object FinlogRoutes {
     const val ADD_CATEGORY = "add_category"
     const val EDIT_CATEGORY = "edit_category/{categoryId}"
     const val PAYMENT_METHODS = "payment_methods"
+    const val PEOPLE = "people"
+    const val IMPORT_STATEMENT = "import_statement"
 
     fun editExpense(expenseId: Long) = "edit_expense/$expenseId"
     fun expenseDetail(expenseId: Long) = "expense_detail/$expenseId"

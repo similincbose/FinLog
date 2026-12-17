@@ -41,6 +41,7 @@ fun HomeScreen(
     onScanReceiptClick: () -> Unit,
     onSeeAllTransactionsClick: () -> Unit,
     onExpenseClick: (Long) -> Unit,
+    onBalancesClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState
@@ -121,6 +122,29 @@ fun HomeScreen(
                     Icon(Icons.Filled.DocumentScanner, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.size(6.dp))
                     Text("Scan Receipt")
+                }
+            }
+        }
+
+        state.splits?.let { splits ->
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    SectionHeader(title = "Splits", actionLabel = "Balances", onActionClick = onBalancesClick)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                    ) {
+                        StatTile(
+                            label = "Owed to you",
+                            value = MoneyFormatter.format(splits.owedToYou),
+                            modifier = Modifier.weight(1f)
+                        )
+                        StatTile(
+                            label = "You owe",
+                            value = MoneyFormatter.format(splits.youOwe),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
         }

@@ -10,7 +10,7 @@ import dev.similin.finlog.utils.money.MoneyFormatter
  */
 object CsvExporter {
 
-    private val header = listOf("Date", "Merchant", "Category", "Amount", "Currency", "Payment Method", "Notes")
+    private val header = listOf("Date", "Merchant", "Category", "Amount", "Currency", "Payment Method", "Notes", "Your Share", "Paid By")
 
     fun build(expenses: List<Expense>): String {
         val rows = expenses.map { expense ->
@@ -21,7 +21,9 @@ object CsvExporter {
                 MoneyFormatter.formatForInput(expense.amount),
                 expense.amount.currencyCode,
                 expense.paymentMethod.name,
-                expense.notes.orEmpty()
+                expense.notes.orEmpty(),
+                MoneyFormatter.formatForInput(expense.spent),
+                expense.split?.paidBy?.name ?: "You"
             )
         }
         return (listOf(header) + rows).joinToString("\r\n") { row -> row.joinToString(",") { escape(it) } }

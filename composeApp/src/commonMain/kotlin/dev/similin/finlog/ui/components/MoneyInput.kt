@@ -42,7 +42,7 @@ fun MoneyInput(
         Spacer(Modifier.width(4.dp))
         BasicTextField(
             value = text,
-            onValueChange = { candidate -> onTextChange(sanitize(candidate, decimalDigits)) },
+            onValueChange = { candidate -> onTextChange(sanitizeMoney(candidate, decimalDigits)) },
             textStyle = style.copy(color = MaterialTheme.colorScheme.onSurface),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
@@ -51,7 +51,7 @@ fun MoneyInput(
     }
 }
 
-private fun sanitize(input: String, decimalDigits: Int): String {
+internal fun sanitizeMoney(input: String, decimalDigits: Int): String {
     if (input.isEmpty()) return input
     val allowedChars = input.filterIndexed { index, char ->
         char.isDigit() || (char == '.' && decimalDigits > 0 && input.indexOf('.') == index)

@@ -24,7 +24,8 @@ private val LightColors = lightColorScheme(
     onBackground = Ink,
     surface = SurfaceLight,
     onSurface = Ink,
-    surfaceVariant = PageLight,
+    // A step darker than the page, or tiles, chips and bar tracks vanish into it
+    surfaceVariant = SurfaceContainerHighLight,
     onSurfaceVariant = InkMuted,
     outline = OutlineLight,
     outlineVariant = OutlineLight,

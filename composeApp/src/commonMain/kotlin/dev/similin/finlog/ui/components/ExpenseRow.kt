@@ -41,7 +41,7 @@ fun ExpenseRow(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = expense.category.name,
+                text = expense.category.name + expense.split?.paidBy?.let { " · ${it.name} paid" }.orEmpty(),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -49,9 +49,18 @@ fun ExpenseRow(
             )
         }
 
-        Text(
-            text = MoneyFormatter.format(expense.amount),
-            style = MoneyRowStyle
-        )
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                text = MoneyFormatter.format(expense.spent),
+                style = MoneyRowStyle
+            )
+            if (expense.split != null) {
+                Text(
+                    text = "of ${MoneyFormatter.format(expense.amount)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
     }
 }
