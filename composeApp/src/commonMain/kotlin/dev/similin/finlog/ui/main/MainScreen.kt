@@ -116,6 +116,7 @@ fun MainScreen(
                     viewModel = viewModel,
                     onAddExpenseClick = { navController.navigate(FinlogRoutes.ADD_EXPENSE) },
                     onScanReceiptClick = { navController.navigate(FinlogRoutes.SCAN_RECEIPT) },
+                    onImportStatementClick = { navController.navigate(FinlogRoutes.IMPORT_STATEMENT) },
                     onSeeAllTransactionsClick = {
                         navController.navigate(FinlogRoutes.TRANSACTIONS) {
                             popUpTo(FinlogRoutes.HOME) { saveState = true }
@@ -147,8 +148,7 @@ fun MainScreen(
                     viewModel = settingsViewModel,
                     onCategoriesClick = { navController.navigate(FinlogRoutes.CATEGORIES) },
                     onPaymentMethodsClick = { navController.navigate(FinlogRoutes.PAYMENT_METHODS) },
-                    onPeopleClick = { navController.navigate(FinlogRoutes.PEOPLE) },
-                    onImportStatementClick = { navController.navigate(FinlogRoutes.IMPORT_STATEMENT) }
+                    onPeopleClick = { navController.navigate(FinlogRoutes.PEOPLE) }
                 )
             }
 

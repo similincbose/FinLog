@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Payments
-import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -51,7 +50,6 @@ import dev.similin.finlog.data.models.CurrencyInfo
 import dev.similin.finlog.ui.backup.DriveAuthorizer
 import dev.similin.finlog.ui.backup.rememberDriveAuthorizer
 import dev.similin.finlog.ui.components.FilterChip
-import dev.similin.finlog.ui.statement.rememberStatementFilePicker
 import dev.similin.finlog.ui.theme.Spacing
 import dev.similin.finlog.utils.date.asRelativeLabel
 import dev.similin.finlog.utils.date.asTimeOfDay
@@ -65,7 +63,6 @@ fun SettingsScreen(
     onCategoriesClick: () -> Unit,
     onPaymentMethodsClick: () -> Unit,
     onPeopleClick: () -> Unit,
-    onImportStatementClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState
@@ -80,7 +77,7 @@ fun SettingsScreen(
     }
 
     Box(modifier = modifier.fillMaxSize()) {
-        SettingsList(viewModel, state, drive, onCategoriesClick, onPaymentMethodsClick, onPeopleClick, onImportStatementClick)
+        SettingsList(viewModel, state, drive, onCategoriesClick, onPaymentMethodsClick, onPeopleClick)
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.bottomBarClearance)
@@ -99,11 +96,8 @@ private fun SettingsList(
     drive: DriveAuthorizer,
     onCategoriesClick: () -> Unit,
     onPaymentMethodsClick: () -> Unit,
-    onPeopleClick: () -> Unit,
-    onImportStatementClick: () -> Unit
+    onPeopleClick: () -> Unit
 ) {
-    val canImportStatements = rememberStatementFilePicker {}.isSupported
-
     LazyColumn(
         modifier = Modifier.fillMaxSize().statusBarsPadding(),
         contentPadding = PaddingValues(start = Spacing.md, end = Spacing.md, top = Spacing.md, bottom = Spacing.bottomBarClearance),
@@ -162,9 +156,6 @@ private fun SettingsList(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Text(text = "Data", style = MaterialTheme.typography.labelLarge)
-                if (canImportStatements) {
-                    SettingsRow(icon = Icons.Filled.UploadFile, label = "Import statement", onClick = onImportStatementClick)
-                }
                 SettingsRow(
                     icon = Icons.Filled.FileDownload,
                     label = if (state.isExporting) "Exporting…" else "Export as CSV",
