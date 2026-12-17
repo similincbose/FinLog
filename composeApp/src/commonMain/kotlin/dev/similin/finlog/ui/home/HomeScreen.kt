@@ -1,7 +1,9 @@
 package dev.similin.finlog.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DocumentScanner
+import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -25,12 +28,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import dev.similin.finlog.ui.components.EmptyState
 import dev.similin.finlog.ui.components.ExpenseRow
 import dev.similin.finlog.ui.components.HeroSummaryCard
 import dev.similin.finlog.ui.components.SectionHeader
 import dev.similin.finlog.ui.components.StatTile
+import dev.similin.finlog.ui.statement.rememberStatementFilePicker
 import dev.similin.finlog.ui.theme.Spacing
 import dev.similin.finlog.utils.money.MoneyFormatter
 
@@ -39,12 +45,14 @@ fun HomeScreen(
     viewModel: HomeViewModel,
     onAddExpenseClick: () -> Unit,
     onScanReceiptClick: () -> Unit,
+    onImportStatementClick: () -> Unit,
     onSeeAllTransactionsClick: () -> Unit,
     onExpenseClick: (Long) -> Unit,
     onBalancesClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState
+    val canImportStatements = rememberStatementFilePicker {}.isSupported
     val screenModifier = modifier.fillMaxSize().statusBarsPadding()
 
     if (state.isLoading) {
@@ -103,25 +111,26 @@ fun HomeScreen(
         }
 
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
-            ) {
-                Button(
-                    onClick = onAddExpenseClick,
-                    modifier = Modifier.weight(1f)
-                ) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                Button(onClick = onAddExpenseClick, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.size(6.dp))
                     Text("Add Expense")
                 }
-                OutlinedButton(
-                    onClick = onScanReceiptClick,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(Icons.Filled.DocumentScanner, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.size(6.dp))
-                    Text("Scan Receipt")
+                BoxWithConstraints {
+                    // The longer label's width plus its icon and padding. Large text doesn't fit two to a row
+                    val needed = 48.dp + 109.dp * LocalDensity.current.fontScale
+                    val perRow = if (canImportStatements && (maxWidth - Spacing.sm) / 2 >= needed) 2 else 1
+                    FlowRow(
+                        maxItemsInEachRow = perRow,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                    ) {
+                        SecondaryAction("Scan Receipt", Icons.Filled.DocumentScanner, onScanReceiptClick, Modifier.weight(1f))
+                        if (canImportStatements) {
+                            SecondaryAction("Import Statement", Icons.Filled.UploadFile, onImportStatementClick, Modifier.weight(1f))
+                        }
+                    }
                 }
             }
         }
@@ -161,11 +170,7 @@ fun HomeScreen(
             item {
                 EmptyState(
                     title = "No expenses yet",
-                    message = "Your spending will appear here once you add your first expense.",
-                    primaryActionLabel = "Add Expense",
-                    onPrimaryAction = onAddExpenseClick,
-                    secondaryActionLabel = "Scan Receipt",
-                    onSecondaryAction = onScanReceiptClick
+                    message = "Your spending will appear here once you add your first expense."
                 )
             }
         } else {
@@ -173,5 +178,19 @@ fun HomeScreen(
                 ExpenseRow(expense = expense, onClick = { onExpenseClick(expense.id) })
             }
         }
+    }
+}
+
+/** Narrower sides than a plain button, so two fit a row with their labels on one line. */
+@Composable
+private fun SecondaryAction(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.size(6.dp))
+        Text(text = label, maxLines = 1)
     }
 }
