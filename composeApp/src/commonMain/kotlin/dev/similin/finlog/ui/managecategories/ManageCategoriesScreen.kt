@@ -39,6 +39,7 @@ import dev.similin.finlog.data.models.Category
 import dev.similin.finlog.data.models.DefaultCategories
 import dev.similin.finlog.ui.components.CategoryIcon
 import dev.similin.finlog.ui.components.EmptyState
+import dev.similin.finlog.ui.components.readableWidth
 import dev.similin.finlog.ui.theme.Spacing
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -101,9 +102,8 @@ fun ManageCategoriesScreen(
         }
 
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+            modifier = Modifier.fillMaxSize().padding(padding).readableWidth(),
+            contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.sm)
         ) {
             items(state.categories, key = { it.id }) { category ->
                 val isFallback = category.name == DefaultCategories.FALLBACK_NAME
@@ -111,7 +111,7 @@ fun ManageCategoriesScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onEditClick(category.id) }
-                        .padding(vertical = Spacing.sm),
+                        .padding(vertical = Spacing.xxs),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -131,7 +131,7 @@ fun ManageCategoriesScreen(
                             tint = if (isFallback) {
                                 MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
                             } else {
-                                MaterialTheme.colorScheme.error
+                                MaterialTheme.colorScheme.onSurfaceVariant
                             }
                         )
                     }

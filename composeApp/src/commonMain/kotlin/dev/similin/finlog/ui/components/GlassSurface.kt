@@ -58,11 +58,11 @@ fun GlassSurface(
     // there's real blur, and only Android's fallback (no blur at all) needs to
     // carry the surface on its own with a much more solid tint.
     val baseAlpha = when {
-        !supportsBackdropBlur() -> 0.88f
+        !supportsBackdropBlur() -> 0.97f
         isDark -> 0.10f
         else -> 0.05f
     }
-    val base = if (isDark) Color(0xFF0B0F1A) else Color(0xFFFFFFFF)
+    val base = if (isDark) Color(0xFF202020) else Color(0xFFFFFFFF)
 
     // Dark mode needs far less sheen: the platform material already lightens the
     // surface, and more white on top of that reads grey rather than glassy.

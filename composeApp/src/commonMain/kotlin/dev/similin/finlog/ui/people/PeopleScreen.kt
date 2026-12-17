@@ -44,6 +44,7 @@ import dev.similin.finlog.ui.components.EmptyState
 import dev.similin.finlog.ui.components.MoneyInput
 import dev.similin.finlog.ui.components.PersonNameDialog
 import dev.similin.finlog.ui.components.SectionHeader
+import dev.similin.finlog.ui.components.readableWidth
 import dev.similin.finlog.ui.theme.Spacing
 import dev.similin.finlog.utils.date.asRelativeLabel
 import dev.similin.finlog.utils.money.MoneyFormatter
@@ -103,7 +104,7 @@ fun PeopleScreen(
             )
 
             else -> LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding),
+                modifier = Modifier.fillMaxSize().padding(padding).readableWidth(),
                 contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
@@ -184,10 +185,10 @@ private fun PersonRow(
                 modifier = Modifier.weight(1f)
             )
             IconButton(onClick = onRename) {
-                Icon(Icons.Filled.Edit, contentDescription = "Rename ${entry.person.name}")
+                Icon(Icons.Filled.Edit, contentDescription = "Rename ${entry.person.name}", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             IconButton(onClick = onDelete) {
-                Icon(Icons.Filled.Delete, contentDescription = "Remove ${entry.person.name}")
+                Icon(Icons.Filled.Delete, contentDescription = "Remove ${entry.person.name}", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         if (entry.balances.isEmpty()) {
@@ -226,7 +227,7 @@ private fun SettlementRow(settlement: Settlement, onRemove: () -> Unit) {
             )
         }
         IconButton(onClick = onRemove) {
-            Icon(Icons.Filled.Delete, contentDescription = "Remove settlement")
+            Icon(Icons.Filled.Delete, contentDescription = "Remove settlement", tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

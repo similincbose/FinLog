@@ -74,6 +74,7 @@ class CategoryEditorViewModel(
 
     fun save() {
         val state = uiState.value
+        if (state.isSaving || state.isSaved) return
         val name = state.name.trim()
         if (name.isEmpty()) {
             uiState.value = state.copy(nameError = "Enter a name")

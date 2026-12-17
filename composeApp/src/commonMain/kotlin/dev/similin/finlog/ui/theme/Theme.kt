@@ -9,9 +9,13 @@ import dev.similin.finlog.data.local.preference.AppPreference
 
 // Signal yellow carries the things that matter right now: primary actions,
 // the active tab, and the summary band. Neutrals do everything else.
+//
+// On the light page yellow only works as a fill: as text or an outline it has
+// 1.4:1 contrast. So primary, which Material also uses for text buttons, cursors
+// and focused fields, is black there, and yellow fills use primaryContainer.
 private val LightColors = lightColorScheme(
-    primary = SignYellow,
-    onPrimary = Ink,
+    primary = Ink,
+    onPrimary = SurfaceLight,
     primaryContainer = SignYellow,
     onPrimaryContainer = Ink,
     secondary = InkMuted,
@@ -27,7 +31,7 @@ private val LightColors = lightColorScheme(
     // A step darker than the page, or tiles, chips and bar tracks vanish into it
     surfaceVariant = SurfaceContainerHighLight,
     onSurfaceVariant = InkMuted,
-    outline = OutlineLight,
+    outline = ControlOutlineLight,
     outlineVariant = OutlineLight,
     error = ErrorRed,
     onError = SurfaceLight,
@@ -55,9 +59,9 @@ private val DarkColors = darkColorScheme(
     onSurface = OnDark,
     surfaceVariant = SurfaceDarkRaised,
     onSurfaceVariant = OnDarkMuted,
-    outline = OutlineDark,
+    outline = ControlOutlineDark,
     outlineVariant = OutlineDark,
-    error = ErrorRed,
+    error = ErrorRedDark,
     onError = PageDark,
     surfaceContainerLowest = SurfaceContainerLowestDark,
     surfaceContainerLow = SurfaceContainerLowDark,

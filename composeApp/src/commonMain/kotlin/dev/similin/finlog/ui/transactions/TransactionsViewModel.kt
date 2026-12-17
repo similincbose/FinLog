@@ -8,6 +8,7 @@ import dev.similin.finlog.analytics.log
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import dev.similin.finlog.data.models.Category
 import dev.similin.finlog.data.models.Expense
@@ -38,12 +39,16 @@ class TransactionsViewModel(
     var uiState = mutableStateOf(TransactionsUiState())
         private set
 
+    private var loading: Job? = null
+    private var searching: Job? = null
+
     init {
         load()
     }
 
     fun load() {
-        viewModelScope.launch {
+        loading?.cancel()
+        loading = viewModelScope.launch {
             val categories = categoryRepository.getAll()
             val paymentMethods = paymentMethodRepository.getAll()
             val state = uiState.value
@@ -87,7 +92,9 @@ class TransactionsViewModel(
     }
 
     private fun refresh() {
-        viewModelScope.launch {
+        // Only the answer to the latest search and filters may land
+        searching?.cancel()
+        searching = viewModelScope.launch {
             uiState.value = uiState.value.copy(isLoading = true)
             val state = uiState.value
             val expenses = expenseRepository.getFiltered(

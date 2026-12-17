@@ -264,10 +264,10 @@ class StatementTest {
 
     private inner class App(driver: JdbcSqliteDriver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { FinlogDatabase.Schema.create(it) }) {
         val database = FinlogDatabase(driver)
-        val expenses = ExpenseRepository(database)
-        val categories = CategoryRepository(database)
-        val methods = PaymentMethodRepository(database)
-        val people = PeopleRepository(database)
+        val expenses = ExpenseRepository(database, ReceiptPhotos("/nowhere"), Dispatchers.Unconfined)
+        val categories = CategoryRepository(database, Dispatchers.Unconfined)
+        val methods = PaymentMethodRepository(database, Dispatchers.Unconfined)
+        val people = PeopleRepository(database, Dispatchers.Unconfined)
         val prefs = AppPreference(MapSettings())
         val backups = BackupRepository(database, prefs, ReceiptPhotos("/nowhere"), Json { ignoreUnknownKeys = true })
 

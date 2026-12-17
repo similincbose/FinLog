@@ -50,6 +50,8 @@ class DriveBackup(
             // Photos never change once taken, so each is sent once. They go before the
             // backup file, which therefore never mentions a photo that isn't there yet.
             for ((name, path) in export.photos) {
+                // Its expense may have been deleted since the export; a restore copes with a missing photo
+                if (!photos.exists(path)) continue
                 if (name !in remoteNames) drive.upload(token, null, name, ContentType.Image.JPEG, photos.read(path))
             }
             drive.upload(

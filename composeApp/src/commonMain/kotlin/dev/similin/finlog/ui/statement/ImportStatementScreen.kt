@@ -20,11 +20,12 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -51,7 +52,9 @@ import dev.similin.finlog.data.models.Category
 import dev.similin.finlog.ui.components.CategoryIcon
 import dev.similin.finlog.ui.components.EmptyState
 import dev.similin.finlog.ui.components.FilterChip
+import dev.similin.finlog.ui.components.PrimaryButton
 import dev.similin.finlog.ui.components.SectionHeader
+import dev.similin.finlog.ui.components.readableWidth
 import dev.similin.finlog.ui.statement.ImportStatementViewModel.Choice
 import dev.similin.finlog.ui.statement.ImportStatementViewModel.Item
 import dev.similin.finlog.ui.theme.MoneyRowStyle
@@ -163,7 +166,7 @@ private fun Review(
     val categories = state.categories.associateBy { it.id }
 
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().readableWidth(),
         contentPadding = PaddingValues(Spacing.md),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm)
     ) {
@@ -274,33 +277,36 @@ private fun Labels(title: String, subtitle: String, modifier: Modifier = Modifie
 @Composable
 private fun MissingRow(item: Item, category: Category?, onToggle: () -> Unit, onCategoryClick: () -> Unit) {
     val isChosen = item.choice == Choice.ADD
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+    Column {
         Row(
             modifier = Modifier
-                .weight(1f)
+                .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .toggleable(value = isChosen, role = Role.Checkbox, onValueChange = { onToggle() }),
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Checkbox(checked = isChosen, onCheckedChange = null)
+            Checkbox(
+                checked = isChosen,
+                onCheckedChange = null,
+                colors = CheckboxDefaults.colors(
+                    checkedColor = MaterialTheme.colorScheme.primaryContainer,
+                    checkmarkColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            )
             Labels(item.entry.merchant, item.entry.row.date.asDayMonthYear(), Modifier.weight(1f))
-        }
-        Column(horizontalAlignment = Alignment.End) {
             Text(text = MoneyFormatter.format(item.entry.row.amount), style = MoneyRowStyle)
-            CategoryLink(category, onCategoryClick)
         }
+        // Under the name: the checkbox and the gap beside it, less the link's own side padding
+        CategoryLink(category, onCategoryClick, Modifier.padding(start = 28.dp))
     }
 }
 
 @Composable
-private fun CategoryLink(category: Category?, onClick: () -> Unit) {
-    TextButton(onClick = onClick, contentPadding = PaddingValues(horizontal = Spacing.xs)) {
+private fun CategoryLink(category: Category?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    TextButton(onClick = onClick, modifier = modifier, contentPadding = PaddingValues(horizontal = Spacing.xs)) {
         Text(category?.name ?: "Category")
+        Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
     }
 }
 
@@ -314,7 +320,7 @@ private fun UnsureRow(item: Item, category: Category?, onChoose: (Choice) -> Uni
             Text(text = MoneyFormatter.format(item.entry.row.amount), style = MoneyRowStyle)
         }
         Text(text = status.reason, style = MaterialTheme.typography.bodyMedium)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             if (status.possible != null) {
                 FilterChip(label = "Same expense", isSelected = item.choice == Choice.SAME, onClick = { onChoose(Choice.SAME) })
             }
@@ -328,13 +334,13 @@ private fun UnsureRow(item: Item, category: Category?, onChoose: (Choice) -> Uni
 private fun SaveBar(state: ImportStatementViewModel.ImportUiState, onSave: () -> Unit) {
     val count = state.toAdd.size
     Column(
-        modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(Spacing.md),
+        modifier = Modifier.fillMaxWidth().navigationBarsPadding().readableWidth().padding(Spacing.md),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs)
     ) {
         state.error?.let {
             Text(text = it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
         }
-        Button(onClick = onSave, enabled = !state.isWorking, modifier = Modifier.fillMaxWidth()) {
+        PrimaryButton(onClick = onSave, enabled = !state.isWorking, modifier = Modifier.fillMaxWidth()) {
             Text(
                 when {
                     state.isWorking -> "Saving…"

@@ -20,6 +20,9 @@ val PageLight = Color(0xFFF2F2F0)
 val SurfaceLight = Color(0xFFFFFFFF)
 val OutlineLight = Color(0xFFD4D4D0)
 
+/** Edges of fields and switches, which must be seen to be used. Dividers stay quieter. */
+val ControlOutlineLight = Color(0xFF83858B)
+
 // Elevated-surface tones - light
 val SurfaceContainerLowestLight = Color(0xFFFFFFFF)
 val SurfaceContainerLowLight = Color(0xFFF7F7F5)
@@ -34,6 +37,7 @@ val SurfaceDarkRaised = Color(0xFF202020)
 val OnDark = Color(0xFFF5F5F2)
 val OnDarkMuted = Color(0xFFA6A8AF)
 val OutlineDark = Color(0xFF333333)
+val ControlOutlineDark = Color(0xFF75777D)
 
 // Elevated-surface tones - dark
 val SurfaceContainerLowestDark = Color(0xFF050505)
@@ -46,6 +50,8 @@ val SurfaceContainerHighestDark = Color(0xFF2E2E2E)
 val Success = Color(0xFF1E8A4C)
 val Warning = Color(0xFFB87A00)
 val ErrorRed = Color(0xFFD7262E)
+/** Light enough to read as text on the dark page. */
+val ErrorRedDark = Color(0xFFFF6B70)
 val IncomeGreen = Color(0xFF1E8A4C)
 val ExpenseCoral = Color(0xFFD7262E)
 

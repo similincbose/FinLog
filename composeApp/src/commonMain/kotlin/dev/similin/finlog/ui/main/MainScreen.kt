@@ -1,38 +1,33 @@
 package dev.similin.finlog.ui.main
 
-import dev.similin.finlog.analytics.Analytics
-import dev.similin.finlog.analytics.CrashKeys
-import dev.similin.finlog.analytics.Events
-import dev.similin.finlog.analytics.Params
-import dev.similin.finlog.analytics.log
-import androidx.compose.runtime.LaunchedEffect
-import org.koin.compose.koinInject
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation.NavType
@@ -42,6 +37,11 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.savedstate.read
+import dev.similin.finlog.analytics.Analytics
+import dev.similin.finlog.analytics.CrashKeys
+import dev.similin.finlog.analytics.Events
+import dev.similin.finlog.analytics.Params
+import dev.similin.finlog.analytics.log
 import dev.similin.finlog.ui.addexpense.AddExpenseScreen
 import dev.similin.finlog.ui.addexpense.AddExpenseViewModel
 import dev.similin.finlog.ui.backup.DriveAutoBackup
@@ -70,6 +70,7 @@ import dev.similin.finlog.ui.statement.ImportStatementScreen
 import dev.similin.finlog.ui.statement.ImportStatementViewModel
 import dev.similin.finlog.ui.transactions.TransactionsScreen
 import dev.similin.finlog.ui.transactions.TransactionsViewModel
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -225,10 +226,8 @@ fun MainScreen(
 
             composable(FinlogRoutes.ADD_EXPENSE) {
                 val viewModel = koinViewModel<AddExpenseViewModel> { parametersOf(null) }
-                val settingsState by settingsViewModel.uiState
                 AddExpenseScreen(
                     viewModel = viewModel,
-                    currencyCode = settingsState.currencyCode,
                     onSaved = { navController.popBackStack() },
                     onBackClick = { navController.popBackStack() }
                 )
@@ -240,10 +239,8 @@ fun MainScreen(
             ) { entry ->
                 val expenseId = entry.arguments?.read { getLong("expenseId") } ?: return@composable
                 val viewModel = koinViewModel<AddExpenseViewModel> { parametersOf(expenseId) }
-                val settingsState by settingsViewModel.uiState
                 AddExpenseScreen(
                     viewModel = viewModel,
-                    currencyCode = settingsState.currencyCode,
                     onSaved = { navController.popBackStack() },
                     onBackClick = { navController.popBackStack() }
                 )
@@ -335,16 +332,19 @@ private fun FinlogBottomBar(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 10.dp)
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
     ) {
         GlassSurface(
-            modifier = Modifier.fillMaxWidth(),
+            // On a wide screen the tabs would end up a hand apart
+            modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
             isDark = isDark,
             cornerRadius = 26.dp
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .selectableGroup()
                     .padding(horizontal = 6.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -352,7 +352,6 @@ private fun FinlogBottomBar(
                     BottomBarItem(
                         tab = tab,
                         isSelected = currentRoute == tab.route,
-                        isDark = isDark,
                         onClick = { onTabSelected(tab) },
                         modifier = Modifier.weight(1f)
                     )
@@ -366,17 +365,12 @@ private fun FinlogBottomBar(
 private fun BottomBarItem(
     tab: FinlogTab,
     isSelected: Boolean,
-    isDark: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-
-    // A colour change alone read too weakly in dark mode - white vs. 55%-alpha
-    // white is only a brightness difference, not an actual colour signal. The
-    // brand teal now marks "selected" the same way in both themes.
-    val active = MaterialTheme.colorScheme.primary
-    val inactive = if (isDark) Color.White.copy(alpha = 0.55f) else Color(0xFF667085)
+    // The same yellow fill with a black icon in both themes, like everything else that is on
+    val active = MaterialTheme.colorScheme.onPrimaryContainer
+    val inactive = MaterialTheme.colorScheme.onSurfaceVariant
     val tint by animateColorAsState(
         targetValue = if (isSelected) active else inactive,
         animationSpec = tween(220),
@@ -394,21 +388,16 @@ private fun BottomBarItem(
 
     Box(
         modifier = modifier
-            .size(44.dp)
+            .height(48.dp)
             .clip(CircleShape)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick
-            ),
+            .selectable(selected = isSelected, role = Role.Tab, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .alpha(indicatorAlpha)
-                .clip(CircleShape)
-                .background(active.copy(alpha = if (isDark) 0.20f else 0.14f))
+                .graphicsLayer { alpha = indicatorAlpha }
+                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
         )
 
         Icon(

@@ -3,6 +3,7 @@ package dev.similin.finlog.ui.home
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -45,14 +46,17 @@ class HomeViewModel(
     var uiState = mutableStateOf(HomeUiState())
         private set
 
+    private var loading: Job? = null
+
     init {
         load()
     }
 
+    /** Called each time the screen is shown. What is there stays until the new figures are in. */
     fun load() {
-        viewModelScope.launch {
-            uiState.value = uiState.value.copy(isLoading = true)
-
+        // Only the latest figures may land
+        loading?.cancel()
+        loading = viewModelScope.launch {
             // First launch: nothing to seed against yet, so the default
             // categories and payment methods need to exist before anything else runs.
             categoryRepository.seedDefaultsIfNeeded()
@@ -64,8 +68,8 @@ class HomeViewModel(
 
             val monthTotal = expenseRepository.getTotalBetween(monthStart, today, currency)
             val todayTotal = expenseRepository.getTotalBetween(today, today, currency)
-            val transactionCount = expenseRepository.getCountBetween(monthStart, today)
-            val categoryTotals = expenseRepository.getCategoryTotalsBetween(monthStart, today)
+            val transactionCount = expenseRepository.getCountBetween(monthStart, today, currency)
+            val categoryTotals = expenseRepository.getCategoryTotalsBetween(monthStart, today, currency)
             val topCategory = categoryTotals.firstOrNull()?.let { (categoryId, _) -> categoryRepository.findById(categoryId) }
             val recent = expenseRepository.getRecent(RECENT_EXPENSE_COUNT)
 

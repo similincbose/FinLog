@@ -46,6 +46,7 @@ class AndroidImagePicker(private val context: Context) : ImagePicker {
         val file = newReceiptFile()
         return suspendCancellableCoroutine { continuation ->
             launcher(file.absolutePath) { success ->
+                if (!success) file.delete()
                 continuation.resume(if (success) file.absolutePath else null)
             }
         }
@@ -72,6 +73,7 @@ class AndroidImagePicker(private val context: Context) : ImagePicker {
             } ?: return null
             file.absolutePath
         } catch (_: Exception) {
+            file.delete()
             null
         }
     }

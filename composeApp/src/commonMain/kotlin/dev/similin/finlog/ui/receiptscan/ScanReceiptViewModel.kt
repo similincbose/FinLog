@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
+import dev.similin.finlog.data.backup.ReceiptPhotos
 import dev.similin.finlog.data.local.preference.AppPreference
 import dev.similin.finlog.utils.image.ImagePicker
 import dev.similin.finlog.utils.receipt.PendingReceiptHolder
@@ -22,6 +23,7 @@ class ScanReceiptViewModel(
     private val imagePicker: ImagePicker,
     private val textRecognizer: ReceiptTextRecognizer,
     private val pendingReceiptHolder: PendingReceiptHolder,
+    private val photos: ReceiptPhotos,
     private val prefs: AppPreference,
     private val analytics: Analytics = NoAnalytics
 ) : ViewModel() {
@@ -66,6 +68,7 @@ class ScanReceiptViewModel(
                     uiState.value = uiState.value.copy(step = Step.READY, readyToReview = true)
                 }
                 .onFailure { error ->
+                    runCatching { photos.delete(imagePath) }
                     analytics.log(Events.RECEIPT_SCANNED, Params.RESULT to Results.FAILED, Params.SOURCE to source)
                     analytics.recordError(Sources.RECEIPT, error)
                     uiState.value = uiState.value.copy(

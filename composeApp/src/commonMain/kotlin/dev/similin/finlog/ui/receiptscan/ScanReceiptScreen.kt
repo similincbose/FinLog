@@ -6,11 +6,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -28,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.similin.finlog.ui.components.PrimaryButton
+import dev.similin.finlog.ui.components.readableWidth
 import dev.similin.finlog.ui.theme.Spacing
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -62,6 +65,8 @@ fun ScanReceiptScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .readableWidth()
                 .padding(Spacing.lg),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
@@ -84,7 +89,7 @@ fun ScanReceiptScreen(
                         modifier = Modifier.padding(bottom = Spacing.md)
                     )
                     Text(
-                        text = "Photograph or choose a receipt and Finlog will pull out the details for you to check.",
+                        text = "Photograph or choose a receipt and FinLog will pull out the details for you to check.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -104,7 +109,7 @@ fun ScanReceiptScreen(
                         }
                     }
 
-                    Button(
+                    PrimaryButton(
                         onClick = viewModel::onTakePhotoClick,
                         modifier = Modifier.fillMaxWidth().padding(top = Spacing.md)
                     ) {

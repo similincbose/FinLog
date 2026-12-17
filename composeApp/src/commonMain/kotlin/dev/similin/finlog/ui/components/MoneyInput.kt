@@ -1,5 +1,8 @@
 package dev.similin.finlog.ui.components
 
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
@@ -8,9 +11,15 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -33,7 +42,13 @@ fun MoneyInput(
 ) {
     val decimalDigits = CurrencyInfo.decimalDigits(currencyCode)
 
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+    val focus = remember { FocusRequester() }
+
+    Row(
+        // The field is only as wide as its digits, so taps beside it count too
+        modifier = modifier.pointerInput(Unit) { detectTapGestures { focus.requestFocus() } },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Text(
             text = CurrencyInfo.symbolFor(currencyCode),
             style = style,
@@ -46,7 +61,18 @@ fun MoneyInput(
             textStyle = style.copy(color = MaterialTheme.colorScheme.onSurface),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-            singleLine = true
+            singleLine = true,
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .width(IntrinsicSize.Min)
+                .focusRequester(focus)
+                .semantics { contentDescription = "Amount" },
+            decorationBox = { field ->
+                Box {
+                    if (text.isEmpty()) Text(text = "0", style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    field()
+                }
+            }
         )
     }
 }

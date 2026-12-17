@@ -191,7 +191,11 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release")
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Phones are ARM. The x86 copies of the text recognizer are only for emulators, which run debug builds
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         }
     }
     compileOptions {
@@ -211,7 +215,9 @@ android {
                 "META-INF/LICENSE.txt",
                 "META-INF/NOTICE",
                 "META-INF/NOTICE.txt",
-                "META-INF/DEPENDENCIES"
+                "META-INF/DEPENDENCIES",
+                // Tables for post-quantum ciphers, which no bank statement uses
+                "org/bouncycastle/pqc/**"
             )
         }
     }
