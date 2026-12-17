@@ -1,5 +1,12 @@
 package dev.similin.finlog.ui.main
 
+import dev.similin.finlog.analytics.Analytics
+import dev.similin.finlog.analytics.CrashKeys
+import dev.similin.finlog.analytics.Events
+import dev.similin.finlog.analytics.Params
+import dev.similin.finlog.analytics.log
+import androidx.compose.runtime.LaunchedEffect
+import org.koin.compose.koinInject
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -76,6 +83,16 @@ fun MainScreen(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: FinlogRoutes.HOME
 
+    val analytics = koinInject<Analytics>()
+    // Keyed by the entry, so opening one expense after another still counts
+    val shownEntry = backStackEntry
+    LaunchedEffect(shownEntry?.id) {
+        // "expense_detail/{expenseId}" is a pattern, so no id is in it
+        val screen = shownEntry?.destination?.route?.substringBefore('/') ?: return@LaunchedEffect
+        analytics.setCrashKey(CrashKeys.SCREEN, screen)
+        analytics.log(Events.SCREEN_VIEW, Params.SCREEN_NAME to screen, Params.SCREEN_CLASS to screen)
+    }
+
     val isTabRoute = FinlogTab.entries.any { it.route == currentRoute }
 
     DriveAutoBackup(onBackedUp = settingsViewModel::refreshLastBackup)
@@ -90,6 +107,7 @@ fun MainScreen(
                     isDark = isDark,
                     onTabSelected = { tab ->
                         if (tab.route != currentRoute) {
+                            analytics.log(Events.TAB_SELECTED, Params.TAB to tab)
                             navController.navigate(tab.route) {
                                 popUpTo(FinlogRoutes.HOME) { saveState = true }
                                 launchSingleTop = true

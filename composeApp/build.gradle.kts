@@ -8,6 +8,9 @@ plugins {
     id("org.jetbrains.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
     id("app.cash.sqldelight")
+    // Reads google-services.json; Crashlytics makes release crashes readable
+    id("com.google.gms.google-services")
+    id("com.google.firebase.crashlytics")
 }
 
 /** Versions are declared inline, as in the rest of our projects **/
@@ -92,8 +95,12 @@ kotlin {
             // Google Drive backup: Google sign-in and the drive.appdata permission
             implementation("com.google.android.gms:play-services-auth:22.0.0")
 
-            // On-device text recognition for receipt scanning - standalone model,
-            // no Firebase project required
+            // Usage analytics and crash reports (iOS gets them through Swift Package Manager)
+            implementation(project.dependencies.platform("com.google.firebase:firebase-bom:35.3.0"))
+            implementation("com.google.firebase:firebase-analytics")
+            implementation("com.google.firebase:firebase-crashlytics")
+
+            // On-device text recognition for receipt scanning - standalone model
             implementation("com.google.mlkit:text-recognition:16.0.1")
             // Reads which way up a receipt photo was taken
             implementation("androidx.exifinterface:exifinterface:1.4.1")

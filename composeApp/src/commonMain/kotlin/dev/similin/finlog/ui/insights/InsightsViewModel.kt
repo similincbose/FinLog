@@ -1,5 +1,11 @@
 package dev.similin.finlog.ui.insights
 
+import kotlinx.datetime.monthsUntil
+import dev.similin.finlog.analytics.Analytics
+import dev.similin.finlog.analytics.Events
+import dev.similin.finlog.analytics.NoAnalytics
+import dev.similin.finlog.analytics.Params
+import dev.similin.finlog.analytics.log
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -30,6 +36,7 @@ class InsightsViewModel(
     private val expenseRepository: ExpenseRepository,
     private val categoryRepository: CategoryRepository,
     private val prefs: AppPreference,
+    private val analytics: Analytics = NoAnalytics,
     private val today: () -> LocalDate = { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
 ) : ViewModel() {
 
@@ -74,7 +81,10 @@ class InsightsViewModel(
     /** Called each time the screen is shown. Stays on the month being viewed. */
     fun load() = show(uiState.value.month)
 
-    fun selectMonth(month: LocalDate) = show(month)
+    fun selectMonth(month: LocalDate) {
+        analytics.log(Events.MONTH_SELECTED, Params.MONTHS_AGO to month.monthsUntil(today().firstOfMonth()))
+        show(month)
+    }
 
     private fun show(requested: LocalDate) {
         // Only the last tapped month may land

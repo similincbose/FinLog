@@ -1,5 +1,10 @@
 package dev.similin.finlog.ui.transactions
 
+import dev.similin.finlog.analytics.Analytics
+import dev.similin.finlog.analytics.Events
+import dev.similin.finlog.analytics.NoAnalytics
+import dev.similin.finlog.analytics.Params
+import dev.similin.finlog.analytics.log
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -14,7 +19,8 @@ import dev.similin.finlog.data.repo.PaymentMethodRepository
 class TransactionsViewModel(
     private val expenseRepository: ExpenseRepository,
     private val categoryRepository: CategoryRepository,
-    private val paymentMethodRepository: PaymentMethodRepository
+    private val paymentMethodRepository: PaymentMethodRepository,
+    private val analytics: Analytics = NoAnalytics
 ) : ViewModel() {
 
     data class TransactionsUiState(
@@ -53,18 +59,22 @@ class TransactionsViewModel(
     }
 
     fun onSearchQueryChange(query: String) {
+        // Once per search, not per letter, and never what was typed
+        if (uiState.value.searchQuery.isEmpty() && query.isNotEmpty()) analytics.log(Events.SEARCH_USED)
         uiState.value = uiState.value.copy(searchQuery = query)
         refresh()
     }
 
     fun onCategoryFilterSelected(categoryId: Long?) {
         val current = uiState.value.selectedCategoryId
+        if (current != categoryId) analytics.log(Events.FILTER_SELECTED, Params.FILTER to "category")
         uiState.value = uiState.value.copy(selectedCategoryId = if (current == categoryId) null else categoryId)
         refresh()
     }
 
     fun onPaymentMethodFilterSelected(paymentMethodId: Long?) {
         val current = uiState.value.selectedPaymentMethodId
+        if (current != paymentMethodId) analytics.log(Events.FILTER_SELECTED, Params.FILTER to "payment_method")
         uiState.value = uiState.value.copy(
             selectedPaymentMethodId = if (current == paymentMethodId) null else paymentMethodId
         )

@@ -1,5 +1,11 @@
 package dev.similin.finlog.ui.categoryeditor
 
+import dev.similin.finlog.analytics.Actions
+import dev.similin.finlog.analytics.Analytics
+import dev.similin.finlog.analytics.Events
+import dev.similin.finlog.analytics.NoAnalytics
+import dev.similin.finlog.analytics.Params
+import dev.similin.finlog.analytics.log
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -15,7 +21,8 @@ import dev.similin.finlog.data.repo.CategoryRepository
  */
 class CategoryEditorViewModel(
     private val categoryId: Long?,
-    private val categoryRepository: CategoryRepository
+    private val categoryRepository: CategoryRepository,
+    private val analytics: Analytics = NoAnalytics
 ) : ViewModel() {
 
     data class CategoryEditorUiState(
@@ -81,6 +88,7 @@ class CategoryEditorViewModel(
             } else {
                 categoryRepository.add(name, state.iconKey, state.colorHex)
             }
+            analytics.log(Events.CATEGORY_CHANGED, Params.ACTION to if (categoryId == null) Actions.ADDED else Actions.EDITED)
             uiState.value = uiState.value.copy(isSaving = false, isSaved = true)
         }
     }

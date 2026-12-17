@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "22024312919",
+    "firebase_url": "https://myprojects-9c5a7.firebaseio.com",
+    "project_id": "myprojects-9c5a7",
+    "storage_bucket": "myprojects-9c5a7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:22024312919:android:61e8d5cda35a67eb516b12",
+        "android_client_info": {
+          "package_name": "dev.similin.finlog"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyADxjwQvVhRpx1exwfqVBgLsJ2QZTtFv28"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -10,6 +10,8 @@ class AppPreference(private val settings: Settings) {
         const val CURRENCY_CODE = "CURRENCY_CODE"
         const val FIRST_TIME_LAUNCH = "FIRST_TIME_LAUNCH"
 
+        const val SHARE_USAGE_DATA = "SHARE_USAGE_DATA"
+
         const val DRIVE_AUTO_BACKUP = "DRIVE_AUTO_BACKUP"
         const val DRIVE_LAST_BACKUP = "DRIVE_LAST_BACKUP"
 
@@ -35,6 +37,11 @@ class AppPreference(private val settings: Settings) {
     var firstTimeLaunch: Boolean
         get() = settings.getBoolean(FIRST_TIME_LAUNCH, true)
         set(value) = settings.putBoolean(FIRST_TIME_LAUNCH, value)
+
+    /** Whether usage events and crash reports go to Firebase. */
+    var shareUsageData: Boolean
+        get() = settings.getBoolean(SHARE_USAGE_DATA, true)
+        set(value) = settings.putBoolean(SHARE_USAGE_DATA, value)
 
     /** Back up to Google Drive once a day when the app opens, if access was granted before. */
     var driveAutoBackup: Boolean

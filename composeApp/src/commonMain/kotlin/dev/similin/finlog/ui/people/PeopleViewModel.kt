@@ -1,5 +1,12 @@
 package dev.similin.finlog.ui.people
 
+import dev.similin.finlog.analytics.Actions
+import dev.similin.finlog.analytics.Analytics
+import dev.similin.finlog.analytics.Events
+import dev.similin.finlog.analytics.NoAnalytics
+import dev.similin.finlog.analytics.Params
+import dev.similin.finlog.analytics.Sources
+import dev.similin.finlog.analytics.log
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -13,7 +20,10 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 
-class PeopleViewModel(private val peopleRepository: PeopleRepository) : ViewModel() {
+class PeopleViewModel(
+    private val peopleRepository: PeopleRepository,
+    private val analytics: Analytics = NoAnalytics
+) : ViewModel() {
 
     /** A person and what is unsettled with them, one balance per currency. */
     data class PersonBalances(val person: Person, val balances: List<Balance>)
@@ -43,7 +53,10 @@ class PeopleViewModel(private val peopleRepository: PeopleRepository) : ViewMode
     /** Adds a person, or renames [id]. Returns why it can't be done, or null. */
     fun saveName(id: Long?, name: String): String? {
         val error = peopleRepository.saveName(id, name)
-        if (error == null) load()
+        if (error == null) {
+            analytics.log(Events.PERSON_CHANGED, Params.ACTION to if (id == null) Actions.ADDED else Actions.EDITED)
+            load()
+        }
         return error
     }
 
@@ -53,6 +66,8 @@ class PeopleViewModel(private val peopleRepository: PeopleRepository) : ViewMode
                 uiState.value = uiState.value.copy(
                     message = "${person.name} is part of split expenses or settlements, so they can't be removed"
                 )
+            } else {
+                analytics.log(Events.PERSON_CHANGED, Params.ACTION to Actions.REMOVED)
             }
             load()
         }
@@ -63,6 +78,7 @@ class PeopleViewModel(private val peopleRepository: PeopleRepository) : ViewMode
         viewModelScope.launch {
             val received = if (balance.amount.isNegative) Money(-paid.minorUnits, paid.currencyCode) else paid
             peopleRepository.settle(balance.person.id, received, Clock.System.todayIn(TimeZone.currentSystemDefault()))
+            analytics.log(Events.SPLIT_SETTLED, Params.SOURCE to Sources.BALANCES)
             load()
         }
     }
@@ -70,6 +86,7 @@ class PeopleViewModel(private val peopleRepository: PeopleRepository) : ViewMode
     fun undo(settlement: Settlement) {
         viewModelScope.launch {
             peopleRepository.deleteSettlement(settlement.id)
+            analytics.log(Events.SETTLEMENT_UNDONE, Params.SOURCE to Sources.BALANCES)
             load()
         }
     }

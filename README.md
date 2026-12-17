@@ -14,7 +14,7 @@ A personal finance tracker built with Kotlin Multiplatform and Compose Multiplat
 - Export all expenses as CSV
 - Import a bank or credit card statement (PDF, locked ones included, or CSV; Android). It is read on the phone, checked against its own balances or totals, and compared with what is already logged, so only missing payments are added
 - Google Drive backup and restore (Android), including receipt photos, into a private app folder in your own Drive
-- Local-first — all data is stored on the device with SQLDelight; there's no backend, and the only network use is the optional Drive backup
+- Local-first — all expenses are stored on the device with SQLDelight; there's no backend. The network is used only for the optional Drive backup, and for usage data and crash reports, which **Settings → Privacy → Share usage data** turns off
 
 ## Structure
 
@@ -31,6 +31,18 @@ Needs no key, only an Android OAuth client in a Google Cloud project:
 4. Create an **OAuth client ID** of type Android, with package `dev.similin.finlog` and the SHA-1 of each signing key you install with (debug and release).
 
 Until then, Google asks for an account every time, and Back up now then says that FinLog isn't registered with Google.
+
+## Usage data and crash reports
+
+Firebase Analytics and Crashlytics, on both platforms. The Firebase project's files are `composeApp/google-services.json` and `iosApp/iosApp/GoogleService-Info.plist`.
+
+- Every event, parameter and user property is named in `analytics/Events.kt`. Never log amounts or anything the user wrote, scanned or imported: only counts and yes/no facts.
+- Debug builds send events, marked `build = debug`, but no crash reports.
+- To watch events from an Android phone live in Firebase's DebugView:
+
+```bash
+adb shell setprop debug.firebase.analytics.app dev.similin.finlog
+```
 
 ## Building
 
