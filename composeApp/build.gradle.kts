@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -12,6 +13,17 @@ plugins {
     id("com.google.gms.google-services")
     id("com.google.firebase.crashlytics")
 }
+
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+// The release signing key, kept outside the repository. Without it, release builds come out unsigned.
+fun signingValue(name: String): String? =
+    (localProperties.getProperty(name) ?: providers.gradleProperty(name).orNull)?.takeIf { it.isNotBlank() }
+val releaseStoreFile = signingValue("RELEASE_STORE_FILE")
+val releaseStorePassword = signingValue("RELEASE_STORE_PASSWORD")
 
 /** Versions are declared inline, as in the rest of our projects **/
 val koinVersion = "4.2.2"
@@ -165,8 +177,20 @@ android {
     buildFeatures {
         buildConfig = true
     }
+    signingConfigs {
+        if (releaseStoreFile != null && releaseStorePassword != null) {
+            create("release") {
+                storeFile = file(releaseStoreFile)
+                storePassword = releaseStorePassword
+                keyAlias = "finlog"
+                // keytool's default key store format uses one password for both
+                keyPassword = releaseStorePassword
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = false
         }
     }
