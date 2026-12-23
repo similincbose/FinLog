@@ -79,3 +79,9 @@ RELEASE_STORE_PASSWORD=...
 Release builds are shrunk with R8 (rules in `composeApp/proguard-rules.pro`) and run on ARM phones only. `assembleRelease` also uploads the mapping file to Crashlytics, which makes release crash reports readable.
 
 For iOS, open `iosApp/iosApp.xcodeproj` in Xcode and run on a simulator or device.
+
+## License
+
+Copyright 2026 Similin C Bose
+
+Licensed under the [Apache License 2.0](LICENSE). Third-party libraries and services the app uses keep their own licenses and terms.
