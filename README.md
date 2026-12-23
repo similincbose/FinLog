@@ -4,6 +4,20 @@ A personal finance tracker built with Kotlin Multiplatform and Compose Multiplat
 
 - **Package:** `dev.similin.finlog` · **App ID:** `dev.similin.finlog`
 
+**Download:** the signed Android APK is on the [releases page](https://github.com/similincbose/FinLog/releases/latest) (Android 7.0 or newer, ARM phones).
+
+## Screenshots
+
+| Home | Transactions | Insights |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/home.png" alt="Home" width="250"> | <img src="docs/screenshots/transactions.png" alt="Transactions" width="250"> | <img src="docs/screenshots/insights.png" alt="Insights" width="250"> |
+
+| Expense with receipt items | Splits and balances | Dark theme |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/expense-detail.png" alt="Expense with receipt items" width="250"> | <img src="docs/screenshots/people.png" alt="Splits and balances" width="250"> | <img src="docs/screenshots/home-dark.png" alt="Dark theme" width="250"> |
+
+The data shown is made up.
+
 ## What it does
 
 - Log expenses manually or by scanning a receipt (on-device OCR via ML Kit on Android, Vision on iOS)
